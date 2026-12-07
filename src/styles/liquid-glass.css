@@ -1,0 +1,478 @@
+/* Native WebGL2 Liquid Glass surfaces, optical lenses, gooey popups, and crisp CSS fallbacks. */
+
+/* Tinted hosts must expose a solid pastel background-color for GlassLayer color sampling
+   when their CSS gradient uses the `background` shorthand (which resets background-color). */
+.site-tip-trigger {
+  background-color: #fff2d1;
+}
+.home-source-link {
+  background-color: #e3effc;
+}
+.primary-cta {
+  background-color: #f5cfe3;
+}
+.sky-letter-link {
+  background-color: #fbe1eb;
+}
+.menu-toggle {
+  background-color: #fff0ce;
+}
+.journal-notice-shuffle {
+  background-color: #f5ecfc;
+}
+.journal-copy {
+  background-color: #e8f3fe;
+}
+.reading-library-trigger {
+  background-color: #f4ecfc;
+}
+.reading-directory-return {
+  background-color: #e6f1fd;
+}
+.posts-age-confirm {
+  background-color: #d8ebfc;
+}
+.mail-compose-link {
+  background-color: #fce5f4;
+}
+.anonymous-message-submit {
+  background-color: #ebe2fa;
+}
+.tip-wallet-copy {
+  background-color: #f0f7ff;
+}
+.tip-wallet-copy.is-copied {
+  background-color: #e4f6ec;
+}
+
+/* Upstream GlassLayer(material="tinted") skips hosts with a CSS background-image;
+   clear gradient backgrounds once WebGL2 is active so tinted glass samples the pastel fill. */
+html[data-liquid-glass="ready"]
+  :is(
+    .site-tip-trigger,
+    .home-source-link,
+    .primary-cta,
+    .sky-letter-link,
+    .menu-toggle,
+    .journal-notice-shuffle,
+    .journal-copy,
+    .reading-library-trigger,
+    .reading-directory-return,
+    .posts-age-confirm,
+    .mail-compose-link,
+    .anonymous-message-submit,
+    .tip-wallet-copy
+  ) {
+  background-image: none;
+}
+
+/* Ensure static hosts still establish a containing block without overriding fixed/absolute hosts. */
+:where([data-glass-host]) {
+  position: relative;
+  isolation: isolate;
+}
+
+.tip-qr-card {
+  background-color: #ffffff85;
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(12px) saturate(1.1);
+}
+
+.site-nav,
+.language-picker {
+  background-color: #f8fbff;
+}
+
+/* Disable conflicting CSS lift/scale transforms once WebGL2 spring physics take over. */
+[data-glass-host][data-glass-ready]:hover,
+[data-glass-host][data-glass-ready]:active {
+  transform: none;
+}
+
+/* Keep decorative corner florals, modal close button, and scroll progress ring stacked cleanly. */
+.hero-copy > .glass-florals {
+  z-index: var(--z-accents);
+}
+.tip-modal-panel > .tip-modal-close {
+  z-index: 2;
+}
+.scroll-top-btn > :not(canvas) {
+  z-index: 1;
+}
+
+/* Hide redundant CSS rims/backdrops once WebGL2 draws the glass surface. */
+.hero-copy[data-glass-ready]::after {
+  opacity: 0;
+}
+.posts-age-gate[data-glass-ready] .glass-reading-backdrop {
+  display: none;
+}
+
+/* Keep the dialog host unclipped so WebGL2 glass rims render cleanly while inner results scroll. */
+dialog.reading-library {
+  position: fixed;
+  padding: 0;
+  overflow: visible;
+}
+.reading-library-body {
+  max-height: min(760px, calc(100dvh - 80px));
+  padding: 32px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: inherit;
+  scrollbar-width: thin;
+}
+
+/* Optical GlassLens segmented controls & moving pill highlights. */
+[data-glass-moving] [data-glass-highlight] {
+  opacity: 0;
+}
+.journal-tabs,
+.post-view-switch,
+.contact-filters,
+.library-filters {
+  position: relative;
+}
+.journal-tabs button,
+.post-view-switch button,
+.contact-filters button,
+.library-filters button {
+  position: relative;
+}
+.glass-lens-highlight {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.glass-lens-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+}
+
+.journal-tabs button[aria-selected="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+.journal-tabs .glass-lens-highlight {
+  background-color: #ffffff;
+  background-image: linear-gradient(135deg, #fff, #fdf5fa);
+  box-shadow:
+    0 3px 10px #5e487a1a,
+    inset 0 1px 1px #fff;
+}
+
+.post-view-switch button[aria-pressed="true"] {
+  border-color: transparent;
+  background: transparent;
+}
+.post-view-switch .glass-lens-highlight {
+  border: 1px solid var(--pastel-pink-line);
+  background-color: var(--pastel-pink);
+}
+
+.contact-filters button[aria-pressed="true"] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.contact-filters button > .glass-lens-highlight {
+  padding: 0;
+  background-color: #ffffff;
+  background-image: linear-gradient(135deg, #fff, #fdf5fa);
+  box-shadow:
+    0 3px 10px #4967821a,
+    inset 0 1px 1px #fff;
+  font: inherit;
+}
+.contact-filters button > .glass-lens-label {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.contact-filters .glass-lens-label > span {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #eef4fb;
+  color: #496580;
+  font:
+    700 9px / 1.1 "Quicksand",
+    sans-serif;
+}
+
+.library-filters button[aria-pressed="true"] {
+  border-color: transparent;
+  background: transparent;
+}
+.library-filters .glass-lens-highlight {
+  border: 1px solid #d6b4cf;
+  background-color: #f9e6f0;
+  background-image: var(--desk-rose);
+}
+
+[data-glass-traveling] [data-glass-option].active,
+[data-glass-traveling] [aria-selected="true"],
+[data-glass-traveling] [aria-pressed="true"] {
+  color: var(--color-ink);
+}
+
+/* Search input with budding GlassInput clear droplet. */
+.library-search {
+  position: relative;
+  background-color: #f7fbff;
+}
+.library-search input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.library-search-clear {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #eaf3fc;
+  color: #4e6b87;
+  translate: var(--glass-drop-x, 0px) 0;
+  scale: var(--glass-drop-size, 1);
+  opacity: var(--glass-drop-out, 1);
+  transition:
+    opacity 180ms ease,
+    background-color 180ms ease;
+}
+.library-search-clear:hover {
+  background: #dcebfa;
+  color: #2c4e6e;
+}
+.library-search[data-glass-ready] .library-search-clear {
+  background: transparent;
+}
+.library-search-clear[aria-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* LiquidGlassSelect month picker (gooey popup + accessible fallback). */
+.glass-select-root {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.glass-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid #ffffff8c;
+  border-radius: 999px;
+  background-color: #f4f9ff;
+  background-image: var(--glass-control-fill);
+  box-shadow: var(--glass-edge-light);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.glass-select-trigger:focus-visible {
+  outline: 3px solid #ff7ea0;
+  outline-offset: 3px;
+}
+.glass-select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.glass-select-chevron {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  opacity: 0.72;
+  transition: transform 200ms var(--ease-spring);
+}
+.glass-select-trigger[aria-expanded="true"] .glass-select-chevron {
+  transform: rotate(180deg);
+}
+.glass-select-popup {
+  position: fixed;
+  z-index: calc(var(--z-modal, 1000) + 5);
+  padding: 6px;
+  border-radius: 22px;
+  color: var(--color-text);
+  font-family: var(--nest-font);
+}
+.glass-select-popup[data-glass-off] {
+  border: 1px solid #ffffffd9;
+  background: #f9fcffe8;
+  box-shadow:
+    0 18px 42px #1d3b5829,
+    inset 0 1px 1px #fff;
+  -webkit-backdrop-filter: blur(16px) saturate(1.1);
+  backdrop-filter: blur(16px) saturate(1.1);
+}
+.glass-select-popup[data-ending-style] {
+  pointer-events: none;
+}
+.glass-select-popup[data-side="top"] {
+  transform: translateY(-100%);
+}
+.glass-select-listbox {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  border-radius: 16px;
+  scrollbar-width: thin;
+}
+.glass-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.glass-select-option[data-highlighted] {
+  background-color: #e4f0fd99;
+  color: #244765;
+}
+.glass-select-option[data-selected] {
+  color: #743e59;
+  font-weight: 700;
+}
+.glass-select-option[data-highlighted][data-selected] {
+  background-color: #fbe5eff0;
+}
+.glass-select-check {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* LiquidGlassSwitch reading size toggle. */
+.liquid-switch-shell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+}
+.liquid-switch-track {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  overflow: visible;
+  cursor: pointer;
+  touch-action: none;
+}
+.liquid-switch-canvas {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+@media (max-width: 900px), (pointer: coarse), (pointer: none) {
+  .reading-library-body {
+    max-height: calc(100dvh - 32px);
+    padding: 20px 16px;
+  }
+  .contact-filters button > .glass-lens-highlight {
+    border: 1px solid #e5c5dc;
+    background-color: #fff1f8;
+    background-image: none;
+    box-shadow: none;
+  }
+  .contact-filters .glass-lens-label > span {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font:
+      700 10px / 1.5 "Quicksand",
+      sans-serif;
+  }
+  .library-filters .glass-lens-highlight {
+    border-color: #d3b2cf;
+    background-color: #f8e7f2;
+    background-image: none;
+  }
+  .post-month-picker .glass-select-root {
+    flex: 1 1 auto;
+  }
+  .glass-select-trigger {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .glass-select-option {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .library-search-clear {
+    width: 40px;
+    height: 40px;
+    margin-right: -4px;
+  }
+  .reading-tools .liquid-switch-shell {
+    display: inline-flex;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-glass-host] > canvas,
+  .liquid-switch-shell {
+    display: none;
+  }
+  .glass-select-trigger,
+  .glass-select-popup,
+  .glass-select-option,
+  .glass-lens-highlight {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass-select-option[data-highlighted],
+  .glass-select-option[data-selected] {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

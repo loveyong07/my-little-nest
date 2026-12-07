@@ -135,7 +135,8 @@
     );
   }
   .swipe-switch .language-selection {
-    background: var(--desk-lilac);
+    background-color: #f3e9fc;
+    background-image: var(--desk-lilac);
     box-shadow:
       0 3px 10px #7956901c,
       inset 0 1px 1px #fff;

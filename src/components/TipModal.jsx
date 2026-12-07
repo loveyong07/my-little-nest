@@ -3,6 +3,29 @@ import { createPortal } from "react-dom";
 import { FiCheck, FiCopy, FiX } from "react-icons/fi";
 import { TIP_YUKI_IMAGE, tipChannels } from "../constants/site.js";
 import { useClipboard } from "../hooks/useClipboard.js";
+import { LiquidGlassSurface } from "./liquid-glass/LiquidGlassSurface.jsx";
+
+const TIP_MODAL_GLASS_OPTICS = {
+  tintColor: "#f7fbff",
+  borderColor: "#ffffff",
+  borderAlpha: 0.85,
+  dark: {
+    tintColor: "#f7fbff",
+    borderColor: "#ffffff",
+    borderAlpha: 0.85,
+  },
+};
+
+const TIP_CARD_GLASS_OPTICS = {
+  tintColor: "#f7fbff",
+  borderColor: "#ffffff",
+  borderAlpha: 0.92,
+  dark: {
+    tintColor: "#f7fbff",
+    borderColor: "#ffffff",
+    borderAlpha: 0.92,
+  },
+};
 
 export function TipModal({ t, onClose, returnFocusRef }) {
   const dialogRef = useRef(null);
@@ -117,15 +140,19 @@ export function TipModal({ t, onClose, returnFocusRef }) {
           aria-modal="true"
           aria-labelledby="tip-modal-title"
           ref={dialogRef}
+          data-glass-host=""
         >
+          <LiquidGlassSurface variant="dialog" blur={8.5} tint={0.6} optics={TIP_MODAL_GLASS_OPTICS} />
           <button
             ref={closeRef}
             type="button"
             className="tip-modal-close"
             aria-label={t.tipClose}
             title={t.tipClose}
+            data-glass-host=""
             onClick={closeModal}
           >
+            <LiquidGlassSurface variant="button" material="clear" tint={0.72} optics={TIP_MODAL_GLASS_OPTICS} />
             <FiX aria-hidden="true" />
           </button>
           <div className="tip-modal-header">
@@ -152,7 +179,8 @@ export function TipModal({ t, onClose, returnFocusRef }) {
                 channel.address && copyFailedId === channel.address && activeCopyChannel === channel.id,
               );
               return (
-                <div className="tip-qr-card" key={channel.id}>
+                <div className="tip-qr-card" key={channel.id} data-glass-host="">
+                  <LiquidGlassSurface variant="card" blur={3.5} tint={0.38} optics={TIP_CARD_GLASS_OPTICS} />
                   <span className={`tip-qr-label tip-qr-label-${channel.tone}`}>{channel.label}</span>
                   <div className="tip-qr-frame">
                     <img src={channel.qr} alt={t.tipQrAlt(channel.label)} loading="eager" decoding="async" />
@@ -163,11 +191,13 @@ export function TipModal({ t, onClose, returnFocusRef }) {
                         type="button"
                         className={`tip-wallet-copy${isCopied ? " is-copied" : ""}`}
                         aria-label={`${channel.label} ${t.tipCopyAddress}`}
+                        data-glass-host=""
                         onClick={() => {
                           setActiveCopyChannel(channel.id);
                           copyId(channel.address);
                         }}
                       >
+                        <LiquidGlassSurface variant="button" material="tinted" pull={false} />
                         <span>{channel.address}</span>
                         <span className="tip-wallet-copy-status">
                           {isCopied ? <FiCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
@@ -208,8 +238,10 @@ export function TipModal({ t, onClose, returnFocusRef }) {
               className="tip-yuki-lightbox-close"
               aria-label={t.tipYukiClose}
               title={t.tipYukiClose}
+              data-glass-host=""
               onClick={closeYukiPreview}
             >
+              <LiquidGlassSurface variant="button" material="clear" tint={0.72} optics={TIP_MODAL_GLASS_OPTICS} />
               <FiX aria-hidden="true" />
             </button>
           </div>

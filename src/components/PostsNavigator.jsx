@@ -4,6 +4,8 @@ import { HiOutlineSparkles } from "react-icons/hi2";
 import { PiPushPinFill } from "react-icons/pi";
 import { useDesktopLayout } from "../hooks/useDesktopLayout.js";
 import { preferredScrollBehavior } from "../utils/motion.js";
+import { LiquidGlassSurface } from "./liquid-glass/LiquidGlassSurface.jsx";
+import { LiquidGlassSwitch } from "./liquid-glass/LiquidGlassSwitch.jsx";
 
 const targets = ["pinned-posts-heading", "latest-posts", "x-reposts", "x-articles"];
 
@@ -95,7 +97,7 @@ export function PostsNavigator({
         <button type="button" className="reading-text-toggle" aria-pressed={largeText} onClick={onToggleText}>
           <FiType aria-hidden="true" />
           <span>{t.largeReadingText}</span>
-          <i aria-hidden="true" />
+          <LiquidGlassSwitch checked={largeText} onToggle={onToggleText} />
         </button>
         {desktop && <span className="reading-shortcut-note">{t.keyboardNavHint}</span>}
       </div>
@@ -130,11 +132,13 @@ export function PostsNavigator({
           type="button"
           className="reading-directory-return"
           aria-controls="posts-reading-directory"
+          data-glass-host=""
           onClick={() => {
             navRef.current?.querySelector("summary")?.focus({ preventScroll: true });
             navRef.current?.scrollIntoView({ block: "start", behavior: preferredScrollBehavior() });
           }}
         >
+          <LiquidGlassSurface variant="button" material="tinted" />
           <FiBookOpen aria-hidden="true" />
           {t.returnToDirectory}
         </button>

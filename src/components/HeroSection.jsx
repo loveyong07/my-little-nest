@@ -8,6 +8,8 @@ import { formatLocalDate, formatVisitDate } from "../utils/date.js";
 import { HomeJournal } from "./HomeJournal.jsx";
 import { HomeLetter } from "./HomeLetter.jsx";
 import { DesktopStationery } from "./DesktopStationery.jsx";
+import { SceneBackdrop } from "./SceneBackdrop.jsx";
+import { LiquidGlassSurface } from "./liquid-glass/LiquidGlassSurface.jsx";
 import zhFantasy from "../constants/fantasy/zh.js";
 import { StarryGalBalloon } from "./StarryGalBalloon.jsx";
 
@@ -62,6 +64,7 @@ export function HeroSection({
 
   return (
     <div className="hero" ref={heroRef}>
+      <SceneBackdrop page="home" />
       {outgoingScene}
       <div className="home-floating-elements" aria-hidden="true">
         {mobileScene ? (
@@ -132,7 +135,8 @@ export function HeroSection({
           <br />
           <time dateTime={formatLocalDate(visitDate)}>— {formatVisitDate(visitDate, language)} ✧</time>
         </span>
-        <a className="sky-letter-link" href={pagePaths.contact}>
+        <a className="sky-letter-link" href={pagePaths.contact} data-glass-host="">
+          <LiquidGlassSurface variant="button" material="tinted" />
           {t.skyLetterAction}
           <FaArrowRight aria-hidden="true" />
         </a>

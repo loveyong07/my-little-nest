@@ -243,7 +243,7 @@ async function mobileRouteScenes(video) {
           element.append(viewport);
           const largeHeight = viewport.getBoundingClientRect().height;
           viewport.remove();
-          const background = getComputedStyle(element, "::before");
+          const background = getComputedStyle(element.querySelector(".site-scene-layer"));
           const foreground = getComputedStyle(element.querySelector(".route-floating-elements"));
           return {
             largeHeight,
@@ -475,7 +475,8 @@ async function dailyPostViews(video) {
       await page.waitForFunction(() => document.activeElement?.id === "post-2190000018");
       assert.equal(await cards.count(), 16);
 
-      await daily.locator(".post-month-picker select").selectOption("2026-10");
+      await daily.locator(".post-month-picker .glass-select-trigger").click();
+      await page.locator('.glass-select-popup [role="option"][data-value="2026-10"]').click();
       await page.waitForFunction(() => document.activeElement?.id === "post-2190000034");
       assert.equal(await cards.count(), 25);
       await activate(page.locator(".reading-library-trigger"));
@@ -685,7 +686,7 @@ async function routeAndAccessibility(video) {
     assert.equal(await page.evaluate(() => scrollY), 0);
     await page.goBack();
     await page.setViewportSize({ width: 844, height: 390 });
-    assert.ok((await page.locator(".post-month-picker select").boundingBox()).height >= 44);
+    assert.ok((await page.locator(".post-month-picker .glass-select-trigger").boundingBox()).height >= 44);
     console.log("PASS history restores the post and scroll position, phone Tab order and 44px touch targets");
   } finally {
     await context.close();

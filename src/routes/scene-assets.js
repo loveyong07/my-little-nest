@@ -40,6 +40,14 @@ export function sceneStyle(page) {
   });
 }
 
+export function sceneAssetData(page) {
+  const { desktop, phone } = scenes[page];
+  return {
+    desktop: { webp: ASSETS + desktop.webp, jpeg: ASSETS + desktop.jpeg },
+    phone: phone ? { webp: ASSETS + phone.webp, jpeg: ASSETS + phone.jpeg } : null,
+  };
+}
+
 export function scenePreloads(page) {
   const { desktop, phone } = scenes[page];
   if (!phone) return [{ href: ASSETS + desktop.webp }];

@@ -4,6 +4,7 @@ import { Header } from "./components/Header.jsx";
 import { HeroSection } from "./components/HeroSection.jsx";
 import { LazyRegionBoundary, SiteRouteLayout } from "./components/SiteRouteLayout.jsx";
 import { TipModal } from "./components/TipModal.jsx";
+import { LiquidGlassSurface } from "./components/liquid-glass/LiquidGlassSurface.jsx";
 import { navIds, SITE_SOURCE_REPOSITORY } from "./constants/site.js";
 import { useI18n } from "./hooks/useI18n.js";
 import { useXProfile } from "./hooks/useXProfile.js";
@@ -137,11 +138,13 @@ export function App() {
           ref={tipTriggerRef}
           type="button"
           className="site-tip-trigger"
+          data-glass-host=""
           aria-label={t.tipButtonLabel}
           aria-haspopup="dialog"
           aria-expanded={tipOpen}
           onClick={() => setTipOpen(true)}
         >
+          <LiquidGlassSurface variant="button" material="tinted" />
           <FaStar aria-hidden="true" />
           <span>{t.tipLabel}</span>
         </button>
@@ -154,7 +157,9 @@ export function App() {
               rel="noopener noreferrer"
               aria-label={t.siteSourceLink}
               title={t.siteSourceLink}
+              data-glass-host=""
             >
+              <LiquidGlassSurface variant="button" material="tinted" />
               <FaGithub aria-hidden="true" />
               <span>{t.siteSource}</span>
               <FaArrowUpRightFromSquare className="home-source-external" aria-hidden="true" />

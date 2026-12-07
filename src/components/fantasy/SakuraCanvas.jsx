@@ -202,7 +202,7 @@ export function SakuraCanvas({ snow = false }) {
     };
   }, [snow]);
   return (
-    <div className="nest-atmosphere" data-snow={snow || undefined} aria-hidden="true">
+    <div className="nest-atmosphere" data-snow={snow || undefined} data-glass-skip="" aria-hidden="true">
       <canvas className="sakura-canvas" ref={canvasRef} />
       <div className="cursor-trail" ref={trailRef}>
         {Array.from({ length: 24 }, (_, i) => (

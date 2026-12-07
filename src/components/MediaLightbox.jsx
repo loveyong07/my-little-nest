@@ -6,6 +6,7 @@ import { xMediaSrc } from "../media-urls.js";
 import { useMediaRequest } from "../hooks/useMediaRequest.js";
 import { readVideoPlayback, restoreVideoPlayback } from "../utils/video-playback.js";
 import { useReducedMotion } from "../hooks/useReducedMotion.js";
+import { LiquidGlassSurface } from "./liquid-glass/LiquidGlassSurface.jsx";
 
 export function MediaLightbox({
   kind,
@@ -138,8 +139,10 @@ export function MediaLightbox({
                   className="media-lightbox-prev"
                   aria-label={t.prevPhoto}
                   disabled={photo.number <= 1}
+                  data-glass-host=""
                   onClick={() => onPhotoChange((index) => Math.max(0, index - 1))}
                 >
+                  <LiquidGlassSurface variant="button" material="clear" pull={false} disabled={photo.number <= 1} />
                   <FiChevronLeft aria-hidden="true" />
                 </button>
               )}
@@ -152,8 +155,15 @@ export function MediaLightbox({
                   className="media-lightbox-next"
                   aria-label={t.nextPhoto}
                   disabled={photo.number >= photoCount}
+                  data-glass-host=""
                   onClick={() => onPhotoChange((index) => Math.min(photoCount - 1, index + 1))}
                 >
+                  <LiquidGlassSurface
+                    variant="button"
+                    material="clear"
+                    pull={false}
+                    disabled={photo.number >= photoCount}
+                  />
                   <FiChevronRight aria-hidden="true" />
                 </button>
               )}
@@ -202,8 +212,10 @@ export function MediaLightbox({
           className="media-lightbox-close"
           type="button"
           aria-label={t.closePreview}
+          data-glass-host=""
           onClick={closePreview}
         >
+          <LiquidGlassSurface variant="button" material="clear" pull={false} />
           <FiX aria-hidden="true" />
         </button>
       </div>

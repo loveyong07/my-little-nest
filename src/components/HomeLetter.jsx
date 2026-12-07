@@ -7,11 +7,13 @@ import { xMediaSrc } from "../media-urls.js";
 import { pagePaths } from "../routes/site-route.js";
 import { handleAvatarError } from "../utils/profile.js";
 import { GlassFlorals } from "./GlassFlorals.jsx";
+import { LiquidGlassSurface } from "./liquid-glass/LiquidGlassSurface.jsx";
 import { LetterSeaside } from "./ScrapbookAccents.jsx";
 
 export function HomeLetter({ t, chapter, profile }) {
   return (
-    <article className="hero-copy" aria-labelledby="page-heading">
+    <article className="hero-copy" aria-labelledby="page-heading" data-glass-host="">
+      <LiquidGlassSurface variant="card" blur={3.5} tint={0.5} />
       <GlassFlorals />
       <div className="hero-postmark" aria-hidden="true">
         <BsPostageHeart />
@@ -49,12 +51,14 @@ export function HomeLetter({ t, chapter, profile }) {
       </div>
       <p className="hero-letter-caption">Little moments, from me to you.</p>
       <div className="hero-actions">
-        <a className="primary-cta" href={pagePaths.posts}>
+        <a className="primary-cta" href={pagePaths.posts} data-glass-host="">
+          <LiquidGlassSurface variant="button" material="tinted" />
           <FaXTwitter aria-hidden="true" />
           {t.postsCta}
           <FaArrowRight aria-hidden="true" />
         </a>
-        <a className="secondary-cta" href={pagePaths.contact}>
+        <a className="secondary-cta" href={pagePaths.contact} data-glass-host="">
+          <LiquidGlassSurface variant="button" material="clear" />
           <FaEnvelope aria-hidden="true" />
           {t.contactCta}
         </a>

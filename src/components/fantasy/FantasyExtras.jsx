@@ -3,6 +3,7 @@ import { FiArrowUp } from "react-icons/fi";
 import zhFantasy from "../../constants/fantasy/zh.js";
 import { preferredScrollBehavior } from "../../utils/motion.js";
 import { SakuraCanvas } from "./SakuraCanvas.jsx";
+import { LiquidGlassSurface } from "../liquid-glass/LiquidGlassSurface.jsx";
 import "../../styles/fantasy-extras.css";
 
 function ScrollCompanion({ page, label }) {
@@ -49,8 +50,10 @@ function ScrollCompanion({ page, label }) {
           className="scroll-top-btn"
           aria-label={label}
           title={label}
+          data-glass-host=""
           onClick={() => window.scrollTo({ top: 0, behavior: preferredScrollBehavior() })}
         >
+          <LiquidGlassSurface variant="button" material="clear" />
           <svg className="scroll-top-ring" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
             <circle className="scroll-top-ring-bg" cx="20" cy="20" r="16" pathLength="100" />
             <circle

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FaArrowRight } from "react-icons/fa6";
 import { FiChevronLeft, FiChevronRight, FiCalendar, FiRefreshCw } from "react-icons/fi";
 import { HiOutlineSparkles } from "react-icons/hi2";
@@ -10,6 +10,8 @@ import { XRepostsSection } from "../components/XRepostsSection.jsx";
 import { PostsNavigator } from "../components/PostsNavigator.jsx";
 import { ReadingLibrary } from "../components/ReadingLibrary.jsx";
 import { SectionHeading } from "../components/SectionHeading.jsx";
+import { LiquidGlassLens } from "../components/liquid-glass/LiquidGlassLens.jsx";
+import { LiquidGlassSelect } from "../components/liquid-glass/LiquidGlassSelect.jsx";
 import { useDesktopLayout } from "../hooks/useDesktopLayout.js";
 import { useSectionEntrance } from "../hooks/useSectionEntrance.js";
 import { useXFeed } from "../hooks/useXFeed.js";
@@ -95,6 +97,7 @@ function PostsContent({
   );
   const [pendingStreamPost, setPendingStreamPost] = useState(null);
   const desktop = useDesktopLayout();
+  const monthLabelId = useId();
   const sectionRef = useRef(null);
   useSectionEntrance(sectionRef);
   useEffect(() => {
@@ -214,7 +217,7 @@ function PostsContent({
       if (
         target instanceof HTMLElement &&
         target.closest(
-          "a, button, input, textarea, select, video, audio, [contenteditable], [role=slider], [role=tablist], dialog, .media-lightbox, #x-articles, #x-reposts",
+          "a, button, input, textarea, select, video, audio, [contenteditable], [role=slider], [role=tablist], dialog, .media-lightbox, .glass-select-popup, #x-articles, #x-reposts",
         )
       ) {
         return;
@@ -416,35 +419,43 @@ function PostsContent({
               {t.postsHeading}
             </SectionHeading>
             {posts.length > 0 && (
-              <div className="post-view-switch" role="group" aria-label={t.postsViewModeLabel}>
-                <button type="button" aria-pressed={viewMode === "card"} onClick={() => changeViewMode("card")}>
-                  {t.postsViewCard}
-                </button>
-                <button type="button" aria-pressed={viewMode === "stream"} onClick={() => changeViewMode("stream")}>
-                  {t.postsViewStream}
-                </button>
+              <div className="post-view-switch" role="group" aria-label={t.postsViewModeLabel} data-glass-host="">
+                <LiquidGlassLens value={viewMode} />
+                {[
+                  ["card", t.postsViewCard],
+                  ["stream", t.postsViewStream],
+                ].map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    data-glass-option=""
+                    aria-pressed={viewMode === mode}
+                    onClick={() => changeViewMode(mode)}
+                  >
+                    {viewMode === mode && (
+                      <span className="glass-lens-highlight" data-glass-highlight="" aria-hidden="true" />
+                    )}
+                    <span className="glass-lens-label">{label}</span>
+                  </button>
+                ))}
               </div>
             )}
             {months.length > 1 && (
-              <label className="post-month-picker">
+              <div className="post-month-picker">
                 <FiCalendar aria-hidden="true" />
-                <span>{t.choosePostMonth}</span>
-                <select
+                <span id={monthLabelId}>{t.choosePostMonth}</span>
+                <LiquidGlassSelect
+                  labelId={monthLabelId}
+                  options={months}
                   value={postMonthKey(currentPost)}
-                  onChange={(event) => {
-                    const month = months.find((item) => item.key === event.target.value);
+                  onChange={(key) => {
+                    const month = months.find((item) => item.key === key);
                     if (!month) return;
                     setPostIndex(month.index);
                     if (viewMode === "stream") queueStreamPost(month.index);
                   }}
-                >
-                  {months.map((month) => (
-                    <option key={month.key} value={month.key}>
-                      {month.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                />
+              </div>
             )}
           </div>
           {viewMode === "card" && posts.length > 1 && (

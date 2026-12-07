@@ -5,6 +5,8 @@ import { GiStrawberry } from "react-icons/gi";
 import zhFantasy from "../constants/fantasy/zh.js";
 import { useClipboard } from "../hooks/useClipboard.js";
 import { CopyFallback } from "./ContactTile.jsx";
+import { LiquidGlassLens } from "./liquid-glass/LiquidGlassLens.jsx";
+import { LiquidGlassSurface } from "./liquid-glass/LiquidGlassSurface.jsx";
 
 export function HomeJournal({ f = zhFantasy, t }) {
   const [notice, setNotice] = useState(() => Math.floor(Math.random() * f.notices.length));
@@ -57,7 +59,8 @@ export function HomeJournal({ f = zhFantasy, t }) {
           <PiFlowerLight aria-hidden="true" />
           {f.journal}
         </span>
-        <div className="journal-tabs" role="tablist" aria-label={f.journal}>
+        <div className="journal-tabs" role="tablist" aria-label={f.journal} data-glass-host="">
+          <LiquidGlassLens value={activeNote} />
           {["about", "quote"].map((id) => (
             <button
               key={id}
@@ -70,7 +73,10 @@ export function HomeJournal({ f = zhFantasy, t }) {
               onClick={() => setActiveNote(id)}
               onKeyDown={moveTab}
             >
-              {id === "about" ? t.homeJournalAbout : t.homeJournalQuote}
+              {activeNote === id && (
+                <span className="glass-lens-highlight" data-glass-highlight="" aria-hidden="true" />
+              )}
+              <span className="glass-lens-label">{id === "about" ? t.homeJournalAbout : t.homeJournalQuote}</span>
             </button>
           ))}
         </div>
@@ -100,7 +106,9 @@ export function HomeJournal({ f = zhFantasy, t }) {
             onClick={shuffleNotice}
             aria-label={t.shuffleNotice}
             title={t.shuffleNotice}
+            data-glass-host=""
           >
+            <LiquidGlassSurface variant="button" material="tinted" pull={false} />
             <FiRefreshCw aria-hidden="true" />
             <span>{t.shuffleNotice}</span>
           </button>
@@ -128,7 +136,9 @@ export function HomeJournal({ f = zhFantasy, t }) {
           aria-label={copiedId === f.quotes[quote] ? t.copied : t.copyQuote}
           title={copiedId === f.quotes[quote] ? t.copied : t.copyQuote}
           onClick={() => copyId(f.quotes[quote])}
+          data-glass-host=""
         >
+          <LiquidGlassSurface variant="button" material="tinted" pull={false} />
           {copiedId === f.quotes[quote] ? <FiCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
           <span>{copiedId === f.quotes[quote] ? t.copied : t.copyQuote}</span>
         </button>
@@ -138,7 +148,9 @@ export function HomeJournal({ f = zhFantasy, t }) {
           onClick={shuffleQuote}
           aria-label={f.shuffle}
           title={f.shuffle}
+          data-glass-host=""
         >
+          <LiquidGlassSurface variant="button" material="clear" pull={false} />
           <FiRefreshCw aria-hidden="true" />
         </button>
         {copiedId === f.quotes[quote] && (

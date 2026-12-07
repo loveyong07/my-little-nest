@@ -1,4 +1,4 @@
-@layer fonts, base, scene, chrome, routes, extras, motion;
+@layer components, fonts, base, scene, chrome, routes, extras, glass, motion;
 
 @import "@fontsource/quicksand/latin-500.css" layer(fonts);
 @import "@fontsource/quicksand/latin-700.css" layer(fonts);
@@ -22,6 +22,7 @@
 @import "./styles/route-desktop.css" layer(chrome);
 @import "./styles/mobile-letter.css" layer(chrome);
 @import "./styles/swipe-switch.css" layer(chrome);
+@import "./styles/liquid-glass.css" layer(glass);
 
 /* Placed in the trailing layer so component !important overrides in earlier layers
    still win under inverted !important layer precedence, while overriding all normal animations. */

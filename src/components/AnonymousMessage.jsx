@@ -5,6 +5,7 @@ import {
   ANONYMOUS_MESSAGE_ID,
   ANONYMOUS_MESSAGE_MAX_LENGTH,
 } from "../../shared/anonymous-message.mjs";
+import { LiquidGlassSurface } from "./liquid-glass/LiquidGlassSurface.jsx";
 
 export function AnonymousMessage({ t }) {
   const [body, setBody] = useState("");
@@ -93,7 +94,8 @@ export function AnonymousMessage({ t }) {
           rows={3}
         />
         <div className="anonymous-message-actions">
-          <button type="submit" disabled={sending || !message}>
+          <button type="submit" className="anonymous-message-submit" disabled={sending || !message} data-glass-host="">
+            <LiquidGlassSurface variant="button" material="tinted" disabled={sending || !message} />
             {sending ? t.anonymousMessageSending : t.anonymousMessageSend}
           </button>
           <span id="anonymous-message-length">

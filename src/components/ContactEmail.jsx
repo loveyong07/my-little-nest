@@ -3,6 +3,7 @@ import { FiArrowUpRight, FiCopy } from "react-icons/fi";
 import { PiFlowerLight } from "react-icons/pi";
 import { mailboxes } from "../constants/site.js";
 import { LetterComposer } from "./LetterComposer.jsx";
+import { LiquidGlassSurface } from "./liquid-glass/LiquidGlassSurface.jsx";
 
 export function ContactEmail({ t, topic, setTopic, body, setBody, detailsRef, copiedId, copyId }) {
   const composer = (
@@ -26,12 +27,14 @@ export function ContactEmail({ t, topic, setTopic, body, setBody, detailsRef, co
           </div>
           <a
             className="mail-compose-link"
+            data-glass-host=""
             href={
               "mailto:" +
               address +
               `?subject=${encodeURIComponent(t.letterSubjects[topic])}&body=${encodeURIComponent(body)}`
             }
           >
+            <LiquidGlassSurface variant="button" material="tinted" />
             {t.mailCardAction}
             <FiArrowUpRight aria-hidden="true" />
           </a>

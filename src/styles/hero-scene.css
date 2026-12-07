@@ -8,13 +8,11 @@
   padding-bottom: 24px;
   background: var(--surface-tint);
 }
-.hero::before {
+.hero > .site-scene-layer {
   position: fixed;
   z-index: -1;
   inset: -16px;
-  content: "";
   pointer-events: none;
-  background: var(--scene-image) var(--scene-focus) / cover no-repeat;
   animation: home-background-breeze 12s ease-in-out infinite alternate;
 }
 
@@ -182,7 +180,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero::before,
+  .hero > .site-scene-layer,
   .home-floating-element,
   .home-mobile-petal {
     animation: none !important;

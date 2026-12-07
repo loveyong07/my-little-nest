@@ -40,15 +40,21 @@
   isolation: isolate;
   background: transparent;
 }
-.site-route::before {
+.site-scene-layer picture,
+.site-scene-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.site-scene-img {
+  object-fit: cover;
+  object-position: var(--scene-focus);
+}
+.site-route > .site-scene-layer {
   position: fixed;
   z-index: var(--z-scene);
   inset: -16px;
-  content: "";
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-image: var(--scene-image);
-  background-position: var(--scene-focus);
+  pointer-events: none;
   animation: route-background-drift 12s ease-in-out infinite alternate;
 }
 .site-route::after {
@@ -149,8 +155,7 @@
 }
 
 /* Off-screen or hidden scenes stop animating (src/hooks/useSceneActivity.js). */
-.scene-paused::before,
-.scene-paused .hero::before,
+.scene-paused .site-scene-layer,
 .scene-paused .home-floating-element,
 .scene-paused .home-mobile-petal,
 .scene-paused .route-floating-dove {
@@ -164,7 +169,7 @@
   }
 }
 @media (max-width: 900px), (pointer: coarse), (pointer: none) {
-  .site-route::before,
+  .site-route > .site-scene-layer,
   .site-scene-outgoing {
     bottom: auto;
     height: calc(var(--route-scene-height, 100lvh) + 32px);
@@ -203,7 +208,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .site-route::before,
+  .site-route > .site-scene-layer,
   .site-scene-outgoing,
   .route-floating-dove {
     animation: none !important;

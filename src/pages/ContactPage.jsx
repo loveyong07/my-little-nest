@@ -11,6 +11,7 @@ import { AnonymousMessage } from "../components/AnonymousMessage.jsx";
 import { ContactEmail } from "../components/ContactEmail.jsx";
 import { ContactShare } from "../components/ContactShare.jsx";
 import { preferredScrollBehavior } from "../utils/motion.js";
+import { LiquidGlassLens } from "../components/liquid-glass/LiquidGlassLens.jsx";
 import "../styles/contact-route.css";
 
 const contactIcons = {
@@ -91,20 +92,27 @@ export default function ContactPage({ t, profile }) {
       <div className="contact-channel-heading">
         <h2 id="contact-channel-heading">{t.contactChannelHeading}</h2>
       </div>
-      <div className="contact-filters" role="group" aria-label={t.contactFilterLabel}>
+      <div className="contact-filters" role="group" aria-label={t.contactFilterLabel} data-glass-host="">
+        <LiquidGlassLens value={channelFilter} />
         {["all", "open", "copy"].map((filter, index) => (
           <button
             key={filter}
             type="button"
+            data-glass-option=""
             aria-pressed={channelFilter === filter}
             aria-controls="contact-channel-list"
             onClick={() => setChannelFilter(filter)}
           >
-            {t.contactFilters[index]}
-            <span aria-hidden="true">
-              {filter === "all"
-                ? socials.length
-                : socials.filter((social) => (filter === "open" ? social.href : !social.href)).length}
+            {channelFilter === filter && (
+              <span className="glass-lens-highlight" data-glass-highlight="" aria-hidden="true" />
+            )}
+            <span className="glass-lens-label">
+              {t.contactFilters[index]}
+              <span aria-hidden="true">
+                {filter === "all"
+                  ? socials.length
+                  : socials.filter((social) => (filter === "open" ? social.href : !social.href)).length}
+              </span>
             </span>
           </button>
         ))}

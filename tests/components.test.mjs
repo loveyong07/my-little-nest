@@ -2220,6 +2220,157 @@ test("useI18n applies /api/visitor-language on first visit and respects manual l
   }
 });
 
+test("SceneBackdrop renders responsive picture sources and img for each route", async () => {
+  resetDom();
+  const { SceneBackdrop } = await server.ssrLoadModule("/src/components/SceneBackdrop.jsx");
+  for (const [page, expectedDesktop, hasMobile] of [
+    ["home", "home-beach-desktop", true],
+    ["posts", "posts-winter-hero", false],
+    ["contact", "contact-sky-letter", false],
+  ]) {
+    const view = await mount(React.createElement(SceneBackdrop, { page }));
+    try {
+      const layer = view.container.querySelector(".site-scene-layer");
+      const picture = layer?.querySelector("picture");
+      const img = picture?.querySelector("img.site-scene-img");
+      assert.ok(layer && picture && img);
+      assert.equal(layer.getAttribute("aria-hidden"), "true");
+      assert.ok(img.getAttribute("src").includes(expectedDesktop));
+      const sources = [...picture.querySelectorAll("source")];
+      assert.equal(sources.length, hasMobile ? 3 : 1);
+    } finally {
+      await view.unmount();
+    }
+  }
+});
+
+test("LiquidGlassSelect opens listbox via click and keyboard, selects options, and restores focus on Escape", async () => {
+  resetDom();
+  const { LiquidGlassSelect } = await server.ssrLoadModule("/src/components/liquid-glass/LiquidGlassSelect.jsx");
+  const options = [
+    { key: "2026-11", label: "2026年11月" },
+    { key: "2026-10", label: "2026年10月" },
+  ];
+  let selected = "2026-11";
+  const view = await mount(
+    React.createElement(LiquidGlassSelect, {
+      ariaLabel: "选择月份",
+      options,
+      value: selected,
+      onChange: (next) => {
+        selected = next;
+      },
+    }),
+  );
+  try {
+    const trigger = view.container.querySelector(".glass-select-trigger");
+    assert.equal(trigger.getAttribute("aria-expanded"), "false");
+    await React.act(async () => trigger.click());
+    assert.equal(trigger.getAttribute("aria-expanded"), "true");
+    const popup = document.body.querySelector(".glass-select-popup");
+    assert.ok(popup);
+    const items = [...popup.querySelectorAll('[role="option"]')];
+    assert.equal(items.length, 2);
+    await React.act(async () => items[1].click());
+    assert.equal(selected, "2026-10");
+    assert.equal(trigger.getAttribute("aria-expanded"), "false");
+    assert.equal(document.activeElement, trigger);
+
+    await React.act(async () =>
+      trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })),
+    );
+    assert.equal(trigger.getAttribute("aria-expanded"), "true");
+    await React.act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    assert.equal(trigger.getAttribute("aria-expanded"), "false");
+    assert.equal(document.activeElement, trigger);
+  } finally {
+    await view.unmount();
+  }
+});
+
+test("LiquidGlassSwitch toggles cleanly inside reading-text-toggle without double-firing", async () => {
+  resetDom();
+  const { LiquidGlassSwitch } = await server.ssrLoadModule("/src/components/liquid-glass/LiquidGlassSwitch.jsx");
+  let toggles = 0;
+  function Harness() {
+    const [checked, setChecked] = React.useState(false);
+    const toggle = () => {
+      toggles += 1;
+      setChecked((prev) => !prev);
+    };
+    return React.createElement(
+      "button",
+      { type: "button", className: "reading-text-toggle", "aria-pressed": checked, onClick: toggle },
+      React.createElement("span", null, "大字阅读"),
+      React.createElement(LiquidGlassSwitch, { checked, onToggle: toggle }),
+    );
+  }
+  const view = await mount(React.createElement(Harness));
+  try {
+    const btn = view.container.querySelector(".reading-text-toggle");
+    assert.equal(btn.getAttribute("aria-pressed"), "false");
+    await React.act(async () => btn.click());
+    assert.equal(toggles, 1);
+    assert.equal(btn.getAttribute("aria-pressed"), "true");
+    await React.act(async () => btn.querySelector(".liquid-switch-fallback").click());
+    assert.equal(toggles, 2);
+    assert.equal(btn.getAttribute("aria-pressed"), "false");
+  } finally {
+    await view.unmount();
+  }
+});
+
+test("ReadingLibrary clear droplet clears query and returns focus to search input", async (context) => {
+  resetDom();
+  const { ReadingLibrary } = await server.ssrLoadModule("/src/components/ReadingLibrary.jsx");
+  const origShowModal = window.HTMLDialogElement.prototype.showModal;
+  const origClose = window.HTMLDialogElement.prototype.close;
+  window.HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  window.HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  context.after(() => {
+    window.HTMLDialogElement.prototype.showModal = origShowModal;
+    window.HTMLDialogElement.prototype.close = origClose;
+  });
+
+  const view = await mount(
+    React.createElement(ReadingLibrary, {
+      t: copy.zh,
+      language: "zh",
+      posts: [{ ...SNAPSHOT, id: "1", text: "Hello Liquid Glass" }],
+      articles: [],
+      reposts: [],
+      pinnedPost: null,
+      onChoose() {},
+    }),
+  );
+  try {
+    await React.act(async () => view.container.querySelector(".reading-library-trigger").click());
+    const search = view.container.querySelector(".library-search input");
+    const clearBtn = view.container.querySelector(".library-search-clear[data-glass-drop]");
+    assert.ok(search && clearBtn);
+    assert.equal(clearBtn.getAttribute("aria-hidden"), "true");
+
+    await React.act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
+      setter.call(search, "Liquid");
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    assert.equal(search.value, "Liquid");
+    assert.equal(clearBtn.getAttribute("aria-hidden"), null);
+
+    await React.act(async () => clearBtn.click());
+    assert.equal(search.value, "");
+    assert.equal(clearBtn.getAttribute("aria-hidden"), "true");
+    assert.equal(document.activeElement, search);
+  } finally {
+    await view.unmount();
+  }
+});
+
 async function selectPreviewPhoto(value) {
   await React.act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Home" })));
   for (let index = 0; index < value; index++) {

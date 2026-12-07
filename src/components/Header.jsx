@@ -5,6 +5,8 @@ import { LANGUAGES } from "../constants/languages.js";
 import { navIds } from "../constants/site.js";
 import { pagePaths } from "../routes/site-route.js";
 import { useSwipeSwitch } from "../hooks/useSwipeSwitch.js";
+import { LiquidGlassLens } from "./liquid-glass/LiquidGlassLens.jsx";
+import { LiquidGlassSurface } from "./liquid-glass/LiquidGlassSurface.jsx";
 
 const navIcons = [FiHome, FiFeather, FiMail];
 
@@ -16,6 +18,13 @@ export function Header({ page, t, language, changeLanguage, onNavigate }) {
   const headerRef = useRef(null);
   const menuToggleRef = useRef(null);
   const menuOpenedByKeyboardRef = useRef(false);
+  const [isMobileNav, setIsMobileNav] = useState(() => window.matchMedia("(max-width: 900px)").matches);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 900px)");
+    const update = () => setIsMobileNav(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const navRef = useSwipeSwitch({
     activeIndex: navIds.indexOf(page),
     onChange: (index) => onNavigate?.(navIds[index]),
@@ -79,9 +88,12 @@ export function Header({ page, t, language, changeLanguage, onNavigate }) {
         ref={navRef}
         id="site-navigation"
         aria-label={t.navLabel}
+        data-glass-host=""
       >
+        <LiquidGlassLens value={page} externalSwipe disabled={isMobileNav} />
         <span
           className={`nav-selection nav-selection-${page}`}
+          data-glass-highlight=""
           style={{ "--nav-position": navIds.indexOf(page) }}
           aria-hidden="true"
         />
@@ -91,6 +103,7 @@ export function Header({ page, t, language, changeLanguage, onNavigate }) {
             <a
               key={id}
               data-page={id}
+              data-glass-option=""
               className={page === id ? "active" : ""}
               href={pagePaths[id]}
               onClick={closeMenuOnNavigation}
@@ -103,12 +116,24 @@ export function Header({ page, t, language, changeLanguage, onNavigate }) {
           );
         })}
       </nav>
-      <div className="language-picker swipe-switch" ref={languageRef} role="group" aria-label={t.languageLabel}>
-        <span className={`language-selection language-selection-${language}`} aria-hidden="true" />
+      <div
+        className="language-picker swipe-switch"
+        ref={languageRef}
+        role="group"
+        aria-label={t.languageLabel}
+        data-glass-host=""
+      >
+        <LiquidGlassLens value={language} externalSwipe />
+        <span
+          className={`language-selection language-selection-${language}`}
+          data-glass-highlight=""
+          aria-hidden="true"
+        />
         {LANGUAGES.map(({ code, label }) => (
           <button
             key={code}
             type="button"
+            data-glass-option=""
             className={language === code ? "active" : ""}
             onClick={() => changeLanguage(code)}
             aria-pressed={language === code}
@@ -121,6 +146,7 @@ export function Header({ page, t, language, changeLanguage, onNavigate }) {
         className="menu-toggle"
         ref={menuToggleRef}
         type="button"
+        data-glass-host=""
         onClick={(event) => {
           menuOpenedByKeyboardRef.current = event.detail === 0;
           setMenuPage((current) => (current === page ? null : page));
@@ -129,6 +155,7 @@ export function Header({ page, t, language, changeLanguage, onNavigate }) {
         aria-expanded={menuOpen}
         aria-controls="site-navigation"
       >
+        <LiquidGlassSurface variant="button" material="tinted" pull={false} />
         {menuOpen ? <FiX aria-hidden="true" /> : <FiMenu aria-hidden="true" />}
       </button>
     </header>

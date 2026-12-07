@@ -4,6 +4,7 @@ import { DesktopStationery } from "./DesktopStationery.jsx";
 import { GlassFlorals } from "./GlassFlorals.jsx";
 import { PageFooter } from "./PageFooter.jsx";
 import { RouteHero } from "./RouteHero.jsx";
+import { SceneBackdrop } from "./SceneBackdrop.jsx";
 
 /** @extends {Component<{ fallback: import("react").ReactNode, children?: import("react").ReactNode }>} */
 export class LazyRegionBoundary extends Component {
@@ -36,6 +37,7 @@ function RouteLoadError({ t }) {
 export function SiteRouteLayout({ page, t, extras, outgoingScene = null, children }) {
   return (
     <>
+      <SceneBackdrop page={page} />
       {outgoingScene}
       <div className="route-floating-elements" aria-hidden="true">
         {page === "contact" && (
