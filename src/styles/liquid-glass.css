@@ -72,6 +72,12 @@ html[data-liquid-glass="ready"]
   isolation: isolate;
 }
 
+@media (max-width: 900px) {
+  .site-nav {
+    position: absolute;
+  }
+}
+
 .tip-qr-card {
   background-color: #ffffff85;
   -webkit-backdrop-filter: blur(12px) saturate(1.1);
@@ -217,9 +223,9 @@ dialog.reading-library {
   background-image: var(--desk-rose);
 }
 
-[data-glass-traveling] [data-glass-option].active,
+[data-glass-traveling]:not(.swipe-switch) [data-glass-option].active,
 [data-glass-traveling] [aria-selected="true"],
-[data-glass-traveling] [aria-pressed="true"] {
+[data-glass-traveling]:not(.swipe-switch) [aria-pressed="true"] {
   color: var(--color-ink);
 }
 

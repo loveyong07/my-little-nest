@@ -149,9 +149,10 @@ export function bindSwipeSwitch({
   }
 
   function select(next, boxes = measure()) {
-    reset();
+    // Keep the released position until the route or language catches up.
+    clearGesture();
+    control.dataset.swipeSettling = String(next);
     paint(next, boxes);
-    control.dataset.swipeSettling = "true";
     settlingTimer = setTimeout(() => delete control.dataset.swipeSettling, 320);
     // Let the settling motion be visible before a route replaces its header.
     const settleTime =
@@ -249,7 +250,7 @@ export function bindSwipeSwitch({
   for (const [name, handler] of Object.entries(handlers)) control.addEventListener(name, handler, { passive: false });
   control.addEventListener("click", click, true);
   const observer = new ResizeObserver(() => {
-    if (!gesture) paint(activeIndex);
+    if (!gesture) paint(Number(control.dataset.swipeSettling ?? activeIndex));
   });
   observer.observe(control);
   for (const item of items) observer.observe(item);

@@ -18,6 +18,16 @@
   transition-property: transform, box-shadow, background, filter, color, translate;
 }
 
+.site-nav.swipe-switch a {
+  translate: none;
+}
+
+/* The lens samples the destination tint at the start of each slide. */
+.swipe-switch[data-swipe-animated]:has(> canvas) .nav-selection,
+.swipe-switch[data-swipe-animated]:has(> canvas) .language-selection {
+  transition-property: transform, width, height;
+}
+
 .swipe-switch[data-swipe-ready] .nav-selection,
 .swipe-switch[data-swipe-ready] .language-selection {
   position: absolute;
@@ -88,7 +98,7 @@
 .swipe-switch[data-swiping] .language-selection {
   transition: none;
 }
-.site-nav[data-swiping] .nav-selection {
+.site-nav:is([data-swiping], [data-swipe-settling]) .nav-selection {
   background-color: color-mix(
     in srgb,
     color-mix(in srgb, #e3effc calc((1 - clamp(0, var(--switch-position, 0), 1)) * 100%), #fbe1eb)
@@ -126,7 +136,7 @@
   .nav-selection-contact {
     background-color: #e1f5ee;
   }
-  .site-nav[data-swiping] .nav-selection {
+  .site-nav:is([data-swiping], [data-swipe-settling]) .nav-selection {
     background-color: color-mix(
       in srgb,
       color-mix(in srgb, #e5f1ff calc((1 - clamp(0, var(--switch-position, 0), 1)) * 100%), #fce5f4)

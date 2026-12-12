@@ -721,6 +721,8 @@ test("a swipe can begin on any navigation item, commits once on release, and sup
   assert.deepEqual(pages, []);
   assert.ok(parseFloat(nav.style.getPropertyValue("--switch-x")) > 6);
   switchPointer(window, "pointerup", 360);
+  assert.equal(nav.dataset.swipeSettling, "1");
+  assert.equal(nav.style.getPropertyValue("--switch-position"), "1");
   const trailingClick = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 });
   links[2].dispatchEvent(trailingClick);
   assert.equal(trailingClick.defaultPrevented, true);

@@ -90,7 +90,7 @@ function paintOptions(
   back: CanvasRenderingContext2D,
   front: CanvasRenderingContext2D,
   root: HTMLElement,
-  selectedColor: string,
+  selectedColor: string | null,
   through: (own: string) => string,
   redraw: () => void,
 ) {
@@ -111,7 +111,7 @@ function paintOptions(
     if (el instanceof SVGSVGElement) {
       if (r.width < 1 || r.height < 1) return;
       drawSvg(back, el, through(st.color), x, y, r.width, r.height, redraw);
-      drawSvg(front, el, selectedColor, x, y, r.width, r.height, redraw);
+      drawSvg(front, el, selectedColor ?? st.color, x, y, r.width, r.height, redraw);
       return;
     }
     if (st.display !== "contents" && r.width > 1 && r.height > 1) {
@@ -148,7 +148,7 @@ function paintOptions(
               : raw;
         for (const [ctx, color] of [
           [back, through(st.color)],
-          [front, selectedColor],
+          [front, selectedColor ?? st.color],
         ] as const) {
           ctx.font = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
           ctx.letterSpacing = st.letterSpacing === "normal" ? "0px" : st.letterSpacing;
@@ -231,7 +231,7 @@ export function GlassLens({ value, disabled = false, externalSwipe = false }: Gl
     };
     // Beneath the clear lens a label takes the selected colour too, so the colour changes at the
     // lens's edge. Not where the label would be lost on the track: there it keeps its own.
-    const through = (own: string) => (reads(selectedColor) >= reads(own) ? selectedColor : own);
+    const through = (own: string) => (!externalSwipe && reads(selectedColor) >= reads(own) ? selectedColor : own);
     const mx: Spring = { x: 0, v: 0 };
     const my: Spring = { x: 0, v: 0 };
     const mw: Spring = { x: 0, v: 0 };
@@ -412,7 +412,8 @@ export function GlassLens({ value, disabled = false, externalSwipe = false }: Gl
             paint: (back, front) => {
               back.translate(padX, padTop);
               front.translate(padX, padTop);
-              paintOptions(back, front, root, selectedColor, through, () => {
+              // Each header option keeps its own ink as the lens passes over it.
+              paintOptions(back, front, root, externalSwipe ? null : selectedColor, through, () => {
                 view.dirty = true;
                 engine.wake();
               });
@@ -472,8 +473,13 @@ export function GlassLens({ value, disabled = false, externalSwipe = false }: Gl
 
     const measure = (): Box | null => {
       const hl = root.querySelector<HTMLElement>("[data-glass-highlight]");
+      // During release the active link still belongs to the previous route.
+      const pending = root.dataset.swipeSettling;
+      const destination =
+        pending === undefined ? null : root.querySelectorAll<HTMLElement>("[data-glass-option]")[Number(pending)];
       const el = externalSwipe
-        ? (root.querySelector<HTMLElement>("[data-glass-option].active") ??
+        ? (destination ??
+          root.querySelector<HTMLElement>("[data-glass-option].active") ??
           (hl?.parentElement !== root ? hl?.parentElement : null))
         : hl?.parentElement;
       if (!hl || !el) return null;
