@@ -475,11 +475,30 @@ async function dailyPostViews(video) {
       await page.waitForFunction(() => document.activeElement?.id === "post-2190000018");
       assert.equal(await cards.count(), 16);
 
-      await daily.locator(".post-month-picker .glass-select-trigger").click();
+      const month = daily.locator(".post-month-picker .glass-select-trigger");
+      await month.click();
+      await page.keyboard.press("ArrowDown");
+      const highlighted = await month.getAttribute("aria-activedescendant");
+      assert.ok(highlighted);
+      assert.equal(await page.locator(".glass-select-popup [data-highlighted]").getAttribute("id"), highlighted);
+      await page.keyboard.press("Tab");
+      await page.locator(".glass-select-popup").waitFor({ state: "hidden" });
+      assert.equal(await month.getAttribute("aria-expanded"), "false");
+      assert.equal(await month.getAttribute("aria-activedescendant"), null);
+      assert.equal(await month.evaluate((el) => document.activeElement === el), false);
+      await month.click();
       await page.locator('.glass-select-popup [role="option"][data-value="2026-10"]').click();
       await page.waitForFunction(() => document.activeElement?.id === "post-2190000034");
       assert.equal(await cards.count(), 25);
+      const results = page.locator(".library-result");
+      assert.equal(await results.count(), 0, "the closed drawer does not render results");
       await activate(page.locator(".reading-library-trigger"));
+      assert.equal(await results.count(), 20);
+      await activate(page.locator(".library-more"));
+      await page.waitForFunction(() => document.activeElement === document.querySelectorAll(".library-result")[20]);
+      assert.ok((await results.count()) >= 30);
+      await page.locator(".library-search input").fill("Daily timeline sample");
+      assert.equal(await results.count(), 20, "new searches start with the first batch");
       await page.locator(".library-search input").fill("Daily timeline sample 28");
       await page.locator(".library-result").click();
       await page.waitForFunction(() => document.activeElement?.id === "post-2190000037");
@@ -510,6 +529,21 @@ async function dailyPostViews(video) {
       await page.goto(origin + "/posts?post=2190000037");
       await page.waitForFunction(() => document.activeElement?.id === "post-2190000037");
       assert.equal(await controls.first().getAttribute("aria-pressed"), "true");
+      // Two entries on /posts, with different selections and view modes.
+      await page.locator('.site-nav a[data-page="posts"]').evaluate((link) => link.click());
+      await page.waitForURL(origin + "/posts");
+      await controls.last().click();
+      await daily.locator(".post-stream-more").click();
+      await page.waitForFunction(() => document.querySelectorAll(".post-stream .post-card").length === 16);
+      await page.goBack();
+      await page.waitForURL(origin + "/posts?post=2190000037");
+      await daily.locator("#post-2190000037").waitFor();
+      assert.equal(await cards.count(), 1);
+      assert.equal(await controls.first().getAttribute("aria-pressed"), "true");
+      await page.goForward();
+      await page.waitForURL(origin + "/posts");
+      await page.waitForFunction(() => document.querySelectorAll(".post-stream .post-card").length === 16);
+      assert.equal(await controls.last().getAttribute("aria-pressed"), "true");
       console.log(`PASS ${width}px daily views, batch sizing, month/search jumps, history, and direct post links`);
     } finally {
       await context.close();
@@ -730,6 +764,7 @@ async function homeLayouts() {
   const sizes = [
     [1440, 900, false],
     [1280, 720, false],
+    [1280, 700, false],
     [1024, 768, false],
     [1100, 580, false],
     [820, 1180, true],
@@ -853,6 +888,13 @@ async function homeLayouts() {
       } else {
         assert.ok(geometry.source.height >= 44, `source link tap target >= 44px at ${width}x${height}`);
         assert.ok(geometry.tip.height >= 44, `tip button tap target >= 44px at ${width}x${height}`);
+      }
+      if (!touch && height <= 700) {
+        const greeting = page.locator(".journal-welcome");
+        const previous = await greeting.textContent();
+        await page.locator(".journal-notice-shuffle").click();
+        assert.ok(await greeting.isVisible());
+        assert.notEqual(await greeting.textContent(), previous);
       }
       await page.screenshot({ path: path.join(output, `home-${width}x${height}-${language}.png`) });
       console.log(
@@ -1156,7 +1198,29 @@ async function contactDesk(video) {
         path: path.join(output, mobile ? "anonymous-message-mobile.png" : "anonymous-message-desktop.png"),
       });
 
+      const entry = page.locator('.contact-page-links a[href="#anonymous-message"]');
+      assert.ok(await entry.isVisible());
+      const mail = page.locator(".mail-compose-link");
+      const draft = page.locator("#letter-draft-body");
+      await page.locator(".letter-topics button").nth(1).click();
+      await page.getByRole("button", { name: "打开写信草稿" }).click();
+      await draft.fill("这是一份未发送的邮件");
+      const subject = new URL(await mail.getAttribute("href")).searchParams.get("subject");
+      assert.equal(subject, copy.zh.letterSubjects[1]);
       await body.fill(" 你好，初咏！ ");
+      await page.locator("header a.brand").click();
+      await page.waitForURL(origin + "/");
+      await page.goBack();
+      await draft.waitFor();
+      assert.equal(await body.inputValue(), " 你好，初咏！ ");
+      assert.equal(await draft.inputValue(), "这是一份未发送的邮件");
+      assert.equal(new URL(await mail.getAttribute("href")).searchParams.get("subject"), subject);
+      assert.equal(
+        await page.evaluate(() =>
+          JSON.stringify([localStorage, sessionStorage, history.state]).includes("未发送的邮件"),
+        ),
+        false,
+      );
       await send.click();
       await card.getByText("发送太频繁了，请稍后再试。").waitFor();
       assert.equal(await body.inputValue(), " 你好，初咏！ ");
@@ -1334,6 +1398,41 @@ async function geoLanguageRouting(video) {
   console.log("PASS IP geolocation language routing (CN/JP/SG/other) and manual override persistence");
 }
 
+async function languageRecovery(video) {
+  const context = await browser.newContext({ locale: "en-US", reducedMotion: "reduce" });
+  const { promise: gate, resolve: release } = Promise.withResolvers();
+  try {
+    await setup(context, feedData(), video);
+    const page = await context.newPage();
+    await page.route("**/assets/en-*.js", async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto(origin, { waitUntil: "commit" });
+    await page.locator(".language-startup[role=status]").waitFor();
+    await page.locator(".language-zh .hero").waitFor();
+    release();
+    await page.locator(".language-en .hero").waitFor();
+    await page.getByRole("button", { name: "中文", exact: true }).click();
+    const saved = () => page.evaluate(() => localStorage.getItem("hello-nice-site-language"));
+    await page.waitForFunction(() => localStorage.getItem("hello-nice-site-language") === "zh");
+    const japanese = page.getByRole("button", { name: "日本語", exact: true });
+    await page.route("**/assets/ja-*.js", (route) => route.abort());
+    await japanese.click();
+    await page.getByText(copy.zh.languageFailed).waitFor();
+    assert.equal(await saved(), "zh");
+    assert.equal(await page.locator("html").getAttribute("lang"), "zh-CN");
+    await page.unroute("**/assets/ja-*.js");
+    await japanese.click();
+    await page.waitForFunction(() => localStorage.getItem("hello-nice-site-language") === "ja");
+    assert.equal(await page.locator("html").getAttribute("lang"), "ja");
+    console.log("PASS delayed language fallback, failed manual switch and successful retry");
+  } finally {
+    release();
+    await context.close();
+  }
+}
+
 async function waitForImages(locator) {
   await locator.evaluateAll((imgs) =>
     Promise.all(
@@ -1380,6 +1479,12 @@ async function tipModalCheck(video) {
           "如果能投喂Yong，Yong会给Yuki买糖果",
         );
 
+        if (route === "/posts") {
+          await page.locator(".reading-library-trigger").waitFor();
+          await page.keyboard.press("/");
+          assert.equal(await page.locator(".reading-library[open]").count(), 0);
+          assert.ok(await dialog.evaluate((el) => el.contains(document.activeElement)));
+        }
         const yukiBtn = dialog.locator(".tip-yuki-button");
         await yukiBtn.waitFor({ state: "visible" });
         await waitForImages(yukiBtn.locator("img"));
@@ -1473,6 +1578,7 @@ try {
   await contactDesk(video);
   await legalPages(video);
   await geoLanguageRouting(video);
+  await languageRecovery(video);
   await tipModalCheck(video);
   await desktopNavStability(video);
   await mobileRouteScenes(video);

@@ -3,9 +3,12 @@ import { FiArrowUpRight, FiBookOpen, FiFeather, FiRepeat, FiSearch, FiX } from "
 import { PiPushPinFill } from "react-icons/pi";
 import { formatPostDate } from "../utils/date.js";
 import { postExcerpt } from "../utils/posts.js";
-import { readingEntryDate, readingEntryMatches } from "../utils/reading-search.js";
+import { pageShortcutsBlocked } from "../utils/keyboard.js";
+import { normalizeReadingQuery, readingEntryDate, readingEntryText } from "../utils/reading-search.js";
 import { LiquidGlassLens } from "./liquid-glass/LiquidGlassLens.jsx";
 import { LiquidGlassSurface } from "./liquid-glass/LiquidGlassSurface.jsx";
+
+const RESULT_BATCH_SIZE = 20;
 
 // The library selects existing readers; it never creates a second feed or changes
 // the independent daily-post and Article reading positions.
@@ -13,42 +16,51 @@ export function ReadingLibrary({ t, language, posts, articles, reposts = [], pin
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [limit, setLimit] = useState(RESULT_BATCH_SIZE);
   const dialogRef = useRef(null);
   const searchRef = useRef(null);
-  const entries = useMemo(
-    () => [
+  const entries = useMemo(() => {
+    if (!open) return [];
+    return [
       ...(pinnedPost ? [{ type: "pinned", item: pinnedPost, index: 0 }] : []),
       ...posts.map((item, index) => ({ type: "posts", item, index })),
       ...reposts.map((item, index) => ({ type: "reposts", item, index })),
       ...articles.map((item, index) => ({ type: "articles", item, index })),
-    ],
-    [posts, articles, reposts, pinnedPost],
-  );
-  const filterCounts = useMemo(
-    () => ({
-      all: entries.length,
-      posts: (pinnedPost ? 1 : 0) + posts.length,
-      articles: articles.length,
-      reposts: reposts.length,
-    }),
-    [entries.length, pinnedPost, posts.length, articles.length, reposts.length],
-  );
-  const results = entries.filter(({ type, item }) => {
-    if (filter !== "all" && (filter === "posts" ? !["pinned", "posts"].includes(type) : type !== filter)) return false;
-    return readingEntryMatches({ item }, query, language);
-  });
+    ].map((entry) => ({ ...entry, searchText: readingEntryText(entry.item, language) }));
+  }, [open, posts, articles, reposts, pinnedPost, language]);
+
+  const filterCounts = {
+    all: entries.length,
+    posts: (pinnedPost ? 1 : 0) + posts.length,
+    articles: articles.length,
+    reposts: reposts.length,
+  };
+  const results = useMemo(() => {
+    const needle = normalizeReadingQuery(query);
+    return entries.filter(({ type, searchText }) => {
+      const group = type === "pinned" ? "posts" : type;
+      return (filter === "all" || group === filter) && searchText.includes(needle);
+    });
+  }, [entries, filter, query]);
+
+  function updateSearch(text, group = filter) {
+    setLimit(RESULT_BATCH_SIZE);
+    setQuery(text);
+    setFilter(group);
+  }
+
+  function showMore() {
+    setLimit(limit + RESULT_BATCH_SIZE);
+    window.requestAnimationFrame(() => {
+      dialogRef.current?.querySelectorAll(".library-result")[limit]?.focus();
+    });
+  }
 
   useEffect(() => {
     function handleShortcut(event) {
-      if (open || event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (open || event.key !== "/" || pageShortcutsBlocked(event)) return;
       const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.matches("input, textarea, select, [contenteditable]") || target.closest("dialog, .media-lightbox"))
-      ) {
-        return;
-      }
-      if (document.querySelector(".media-lightbox, dialog[open]")) return;
+      if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable]")) return;
       event.preventDefault();
       setOpen(true);
     }
@@ -110,7 +122,10 @@ export function ReadingLibrary({ t, language, posts, articles, reposts = [], pin
         ref={dialogRef}
         aria-labelledby="reading-library-heading"
         data-glass-host=""
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false);
+          setLimit(RESULT_BATCH_SIZE);
+        }}
         onKeyDown={keepFocusInDrawer}
       >
         <LiquidGlassSurface variant="dialog" />
@@ -139,8 +154,8 @@ export function ReadingLibrary({ t, language, posts, articles, reposts = [], pin
               ref={searchRef}
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t.librarySearch}
+              onChange={(event) => updateSearch(event.target.value)}
+              placeholder={t.librarySearchHint}
               aria-label={t.librarySearch}
               aria-controls="library-results"
             />
@@ -153,7 +168,7 @@ export function ReadingLibrary({ t, language, posts, articles, reposts = [], pin
               aria-hidden={!query || undefined}
               onClick={(event) => {
                 event.preventDefault();
-                setQuery("");
+                updateSearch("");
                 searchRef.current?.focus();
               }}
             >
@@ -168,7 +183,7 @@ export function ReadingLibrary({ t, language, posts, articles, reposts = [], pin
                 type="button"
                 data-glass-option=""
                 aria-pressed={filter === id}
-                onClick={() => setFilter(id)}
+                onClick={() => updateSearch(query, id)}
               >
                 {filter === id && <span className="glass-lens-highlight" data-glass-highlight="" aria-hidden="true" />}
                 <span className="glass-lens-label">
@@ -182,25 +197,19 @@ export function ReadingLibrary({ t, language, posts, articles, reposts = [], pin
             </span>
           </div>
           <div className="library-results" id="library-results">
-            {results.length === 0 ? (
+            {!open ? null : results.length === 0 ? (
               <div className="library-empty">
                 <FiBookOpen aria-hidden="true" />
                 <p>{entries.length === 0 ? t.libraryUnavailable : t.libraryEmpty}</p>
                 {(query || filter !== "all") && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuery("");
-                      setFilter("all");
-                    }}
-                  >
+                  <button type="button" onClick={() => updateSearch("", "all")}>
                     {t.libraryReset}
                   </button>
                 )}
               </div>
             ) : (
               <ul>
-                {results.map((entry) => {
+                {results.slice(0, limit).map((entry) => {
                   const { type, item } = entry;
                   const Icon =
                     type === "articles"
@@ -211,7 +220,7 @@ export function ReadingLibrary({ t, language, posts, articles, reposts = [], pin
                           ? PiPushPinFill
                           : FiBookOpen;
                   return (
-                    <li key={`${type}-${item.id}`}>
+                    <li key={`${type}-${item.repostId ?? item.id}`}>
                       <button type="button" className="library-result" onClick={() => choose(entry)}>
                         <span className={`library-result-icon library-result-${type}`}>
                           <Icon aria-hidden="true" />
@@ -237,6 +246,11 @@ export function ReadingLibrary({ t, language, posts, articles, reposts = [], pin
                   );
                 })}
               </ul>
+            )}
+            {results.length > limit && (
+              <button type="button" className="library-more" onClick={showMore}>
+                {t.libraryMore}
+              </button>
             )}
           </div>
         </div>

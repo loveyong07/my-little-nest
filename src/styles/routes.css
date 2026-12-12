@@ -118,6 +118,14 @@
     padding-bottom: 38px;
     overflow: visible;
   }
+  .route-hero::before {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 340px 150px at 9% 70%, #183b63a6, transparent 95%);
+    mask-image: linear-gradient(#000 78%, transparent 95%);
+    content: "";
+    pointer-events: none;
+  }
   .route-page-title {
     gap: 6px;
   }

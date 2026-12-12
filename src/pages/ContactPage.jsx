@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { FaDiscord, FaLine, FaQq, FaTelegram, FaWhatsapp, FaXTwitter } from "react-icons/fa6";
-import { FiMessageCircle, FiFeather, FiMail, FiArrowUpRight } from "react-icons/fi";
+import { FiSend, FiMessageCircle, FiFeather, FiMail, FiArrowUpRight } from "react-icons/fi";
 import { ContactTile, CopyFallback } from "../components/ContactTile.jsx";
 import { ContactPostcard } from "../components/ScrapbookAccents.jsx";
 import { mailboxes, contactChannels, xProfileUrl } from "../constants/site.js";
@@ -8,6 +8,8 @@ import { useDesktopLayout } from "../hooks/useDesktopLayout.js";
 import { useClipboard } from "../hooks/useClipboard.js";
 import { useSectionEntrance } from "../hooks/useSectionEntrance.js";
 import { AnonymousMessage } from "../components/AnonymousMessage.jsx";
+import { ANONYMOUS_MESSAGE_ID } from "../../shared/anonymous-message.mjs";
+import { ContactDrafts } from "../components/ContactDrafts.jsx";
 import { ContactEmail } from "../components/ContactEmail.jsx";
 import { ContactShare } from "../components/ContactShare.jsx";
 import { preferredScrollBehavior } from "../utils/motion.js";
@@ -22,22 +24,24 @@ const contactIcons = {
   whatsapp: FaWhatsapp,
   qq: FaQq,
 };
-const letterIcons = [FiMessageCircle, FiFeather, FiMail];
+const guideActions = [
+  { id: "channels", Icon: FiMessageCircle },
+  { id: "story", Icon: FiFeather },
+  { id: "draft", Icon: FiMail },
+];
 
 export default function ContactPage({ t, profile }) {
   const [channelFilter, setChannelFilter] = useState("all");
-  const [letterTopic, setLetterTopic] = useState(0);
-  const [letterBody, setLetterBody] = useState("");
+  const { setTopic, setExpanded } = useContext(ContactDrafts);
   const desktop = useDesktopLayout();
   const sectionRef = useRef(null);
-  const draftDetailsRef = useRef(null);
   useSectionEntrance(sectionRef);
   const { copiedId, copyFailedId, manualCopyRef, copyId } = useClipboard();
   // The service name belongs in the accessible name of a copy tile, not only in the visible title.
   const copyLabel = (service, account) => `${service} · ${t.copy}: ${account}`;
 
-  function handleGuideAction(index) {
-    if (index === 0) {
+  function handleGuideAction(action) {
+    if (action === "channels") {
       setChannelFilter("all");
       const list = document.getElementById("contact-channel-list");
       list?.scrollIntoView({ block: "center", behavior: preferredScrollBehavior() });
@@ -45,10 +49,8 @@ export default function ContactPage({ t, profile }) {
       if (firstChannel instanceof HTMLElement) firstChannel.focus({ preventScroll: true });
       return;
     }
-    setLetterTopic(index);
-    if (draftDetailsRef.current) {
-      draftDetailsRef.current.open = true;
-    }
+    if (action === "story") setTopic(1);
+    setExpanded(true);
     window.requestAnimationFrame(() => {
       const textarea = document.getElementById("letter-draft-body");
       textarea?.scrollIntoView({ block: "center", behavior: preferredScrollBehavior() });
@@ -74,16 +76,7 @@ export default function ContactPage({ t, profile }) {
 
   const letters = (
     <div className="contact-letters" key="letters">
-      <ContactEmail
-        t={t}
-        topic={letterTopic}
-        setTopic={setLetterTopic}
-        body={letterBody}
-        setBody={setLetterBody}
-        detailsRef={draftDetailsRef}
-        copiedId={copiedId}
-        copyId={copyId}
-      />
+      <ContactEmail t={t} copiedId={copiedId} copyId={copyId} />
       <AnonymousMessage t={t} />
     </div>
   );
@@ -147,6 +140,10 @@ export default function ContactPage({ t, profile }) {
           <FiMail aria-hidden="true" />
           {t.mailCardAction}
         </a>
+        <a href={"#" + ANONYMOUS_MESSAGE_ID}>
+          <FiSend aria-hidden="true" />
+          {t.anonymousMessageHeading}
+        </a>
         <a href="#contact-methods">
           <FiMessageCircle aria-hidden="true" />
           {t.contactSocialAction}
@@ -158,18 +155,15 @@ export default function ContactPage({ t, profile }) {
       )}
       <div className="letter-guide">
         <ul>
-          {t.letterGuideActions.map((label, index) => {
-            const Icon = letterIcons[index];
-            return (
-              <li key={index} data-reveal>
-                <Icon aria-hidden="true" />
-                <button type="button" className="letter-guide-action" onClick={() => handleGuideAction(index)}>
-                  <span>{label}</span>
-                  <FiArrowUpRight aria-hidden="true" />
-                </button>
-              </li>
-            );
-          })}
+          {guideActions.map(({ id, Icon }) => (
+            <li key={id} data-reveal>
+              <Icon aria-hidden="true" />
+              <button type="button" className="letter-guide-action" onClick={() => handleGuideAction(id)}>
+                <span>{t.letterGuideActions[id]}</span>
+                <FiArrowUpRight aria-hidden="true" />
+              </button>
+            </li>
+          ))}
         </ul>
       </div>
       <div className="panel-footer">

@@ -16,9 +16,7 @@ export function normalizeReadingQuery(value) {
     );
 }
 
-export function readingEntryMatches({ item }, query, language) {
-  const needle = normalizeReadingQuery(query);
-  if (!needle) return true;
+export function readingEntryText(item, language) {
   // Match both timestamps for reposts, including the visitor's displayed local
   // date. Raw ISO dates remain searchable for readers who use that format.
   const dates = [item.created_at, item.repostedAt].filter(Boolean).flatMap((value) => {
@@ -27,5 +25,10 @@ export function readingEntryMatches({ item }, query, language) {
     return Number.isNaN(date.getTime()) ? [] : [value, formatLocalDate(date), formatPostDate(value, language)];
   });
   const text = [item.title, item.text].filter((value) => typeof value === "string").map(displayXText);
-  return normalizeReadingQuery([...text, ...dates].join(" ")).includes(needle);
+  return normalizeReadingQuery([...text, ...dates].join(" "));
+}
+
+export function readingEntryMatches({ item }, query, language) {
+  const needle = normalizeReadingQuery(query);
+  return !needle || readingEntryText(item, language).includes(needle);
 }

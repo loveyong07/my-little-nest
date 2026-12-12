@@ -1,3 +1,5 @@
+import { FiArrowUpRight } from "react-icons/fi";
+
 export function CopyFallback({ value, message, label, inputRef }) {
   return (
     <div className="contact-copy-fallback" role="status">
@@ -50,7 +52,10 @@ export function ContactTile({
         <small aria-live={onClick ? "polite" : undefined} aria-atomic={onClick ? "true" : undefined}>
           {copied ? copied : sub}
         </small>
-        <span className="contact-action">{copied || action}</span>
+        <span className="contact-action">
+          {copied || action}
+          {href && <FiArrowUpRight aria-hidden="true" />}
+        </span>
       </Tag>
       {failedId && (
         <CopyFallback value={failedId} message={failureMessage} label={manualCopyLabel} inputRef={inputRef} />

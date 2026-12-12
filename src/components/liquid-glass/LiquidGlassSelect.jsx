@@ -22,129 +22,12 @@ function computePopupPlacement(trigger) {
   };
 }
 
-function LiquidGlassSelectWithCore({
-  core,
-  id,
-  labelId,
-  ariaLabel,
-  options,
-  value,
-  open,
-  ending,
-  highlightedIndex,
-  setHighlightedIndex,
-  placement,
-  listId,
-  triggerRef,
-  popupRef,
-  onToggle,
-  onClose,
-  onSelect,
-  onKeyDown,
-}) {
+// Both renderers share a single focus owner, listbox and keyboard model.
+// The optional WebGL module adds only the two decorative glass layers.
+function WithGlass({ core, render }) {
   const popup = core.useGlassPopup({ matchWidth: false, tempo: "quick" });
-  const { GlassPopupAnchor, GlassPopupSurface } = core;
-  const selected = options.find((item) => item.key === value) ?? options[0];
-
-  return (
-    <>
-      <button
-        id={id}
-        ref={triggerRef}
-        type="button"
-        className="glass-select-trigger"
-        role="combobox"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={open || ending ? listId : undefined}
-        aria-labelledby={labelId}
-        aria-label={labelId ? undefined : ariaLabel}
-        data-glass-host=""
-        onClick={onToggle}
-        onKeyDown={onKeyDown}
-      >
-        <GlassPopupAnchor popup={popup} />
-        <span className="glass-select-value">{selected?.label ?? ""}</span>
-        <FiChevronDown className="glass-select-chevron" aria-hidden="true" />
-      </button>
-      {(open || ending) &&
-        createPortal(
-          <div
-            ref={popupRef}
-            className="glass-select-popup"
-            data-glass-popup=""
-            data-glass-skip=""
-            data-open={open && !ending ? "" : undefined}
-            data-ending-style={ending ? "" : undefined}
-            data-side={placement.side}
-            style={{
-              left: `${placement.left}px`,
-              top: `${placement.top}px`,
-              width: `${placement.width}px`,
-              "--anchor-height": `${placement.anchorHeight}px`,
-            }}
-          >
-            <GlassPopupSurface popup={popup} />
-            <div
-              id={listId}
-              className="glass-select-listbox"
-              role="listbox"
-              aria-labelledby={labelId}
-              aria-label={labelId ? undefined : ariaLabel}
-              style={{ maxHeight: `${placement.maxHeight}px` }}
-            >
-              {options.map((option, index) => {
-                const isSelected = option.key === value;
-                const isHighlighted = index === highlightedIndex;
-                return (
-                  <button
-                    key={option.key}
-                    type="button"
-                    role="option"
-                    data-value={option.key}
-                    aria-selected={isSelected}
-                    data-highlighted={isHighlighted ? "" : undefined}
-                    data-selected={isSelected ? "" : undefined}
-                    style={{ "--glass-i": index }}
-                    className="glass-select-option"
-                    onMouseEnter={() => setHighlightedIndex(index)}
-                    onClick={() => onSelect(option.key)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") {
-                        event.preventDefault();
-                        onClose(true);
-                      } else if (event.key === "ArrowDown") {
-                        event.preventDefault();
-                        setHighlightedIndex((current) => (current + 1) % options.length);
-                      } else if (event.key === "ArrowUp") {
-                        event.preventDefault();
-                        setHighlightedIndex((current) => (current - 1 + options.length) % options.length);
-                      } else if (event.key === "Home") {
-                        event.preventDefault();
-                        setHighlightedIndex(0);
-                      } else if (event.key === "End") {
-                        event.preventDefault();
-                        setHighlightedIndex(options.length - 1);
-                      } else if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        onSelect(option.key);
-                      }
-                    }}
-                  >
-                    <span>{option.label}</span>
-                    {isSelected && <FiCheck className="glass-select-check" aria-hidden="true" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>,
-          document.body,
-        )}
-    </>
-  );
+  return render(<core.GlassPopupAnchor popup={popup} />, <core.GlassPopupSurface popup={popup} />);
 }
-
-// Render options cleanly inside the floating glass listbox.
 
 export function LiquidGlassSelect({
   id = undefined,
@@ -195,6 +78,7 @@ export function LiquidGlassSelect({
               options.findIndex((item) => item.key === value),
             );
       setHighlightedIndex(idx);
+      triggerRef.current?.focus({ preventScroll: true });
       setOpen(true);
     },
     [options, updatePlacement, value],
@@ -202,17 +86,16 @@ export function LiquidGlassSelect({
 
   const closeMenu = useCallback(
     (restoreFocus = false) => {
-      if (!open && !ending) return;
+      if (!open || ending) return;
       if (restoreFocus) triggerRef.current?.focus();
+      setOpen(false);
       if (!core) {
-        setOpen(false);
         setEnding(false);
         return;
       }
       setEnding(true);
       window.clearTimeout(exitTimerRef.current);
       exitTimerRef.current = window.setTimeout(() => {
-        setOpen(false);
         setEnding(false);
       }, 280);
     },
@@ -227,7 +110,6 @@ export function LiquidGlassSelect({
     const handleDone = (event) => {
       if (event.target instanceof Element && event.target.hasAttribute("data-glass-hold")) {
         window.clearTimeout(exitTimerRef.current);
-        setOpen(false);
         setEnding(false);
       }
     };
@@ -259,7 +141,7 @@ export function LiquidGlassSelect({
       closeMenu(false);
     }
     function onKeyDown(event) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !event.defaultPrevented) {
         event.preventDefault();
         closeMenu(true);
       }
@@ -272,12 +154,23 @@ export function LiquidGlassSelect({
     };
   }, [open, closeMenu]);
 
+  useLayoutEffect(() => {
+    if (!open) return;
+    const option = popupRef.current?.querySelector("[data-highlighted]");
+    const list = option?.parentElement;
+    if (list && list.scrollHeight > list.clientHeight) option.scrollIntoView({ block: "nearest" });
+  }, [open, highlightedIndex]);
+
   function handleSelect(nextKey) {
     if (nextKey !== value) onChange(nextKey);
     closeMenu(true);
   }
 
   function handleTriggerKeyDown(event) {
+    if (event.key === "Tab") {
+      closeMenu(false);
+      return;
+    }
     if (!options.length) return;
     if (!open) {
       if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
@@ -318,99 +211,95 @@ export function LiquidGlassSelect({
   }
 
   const selected = options.find((item) => item.key === value) ?? options[0];
+  const optionId = (index) => listId + "-option-" + index;
+
+  function renderControls(anchor = null, surface = null) {
+    return (
+      <>
+        <button
+          id={id}
+          ref={triggerRef}
+          type="button"
+          className="glass-select-trigger"
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-activedescendant={open && options[highlightedIndex] ? optionId(highlightedIndex) : undefined}
+          aria-labelledby={labelId}
+          aria-label={labelId ? undefined : ariaLabel}
+          data-glass-host={anchor ? "" : undefined}
+          onClick={() => (open ? closeMenu(false) : openMenu())}
+          onKeyDown={handleTriggerKeyDown}
+          onBlur={() => closeMenu(false)}
+        >
+          {anchor}
+          <span className="glass-select-value">{selected?.label ?? ""}</span>
+          <FiChevronDown className="glass-select-chevron" aria-hidden="true" />
+        </button>
+        {(open || ending) &&
+          createPortal(
+            <div
+              ref={popupRef}
+              className="glass-select-popup"
+              data-glass-popup=""
+              data-glass-off={surface ? undefined : ""}
+              data-glass-skip={surface ? "" : undefined}
+              data-open={open ? "" : undefined}
+              data-ending-style={ending ? "" : undefined}
+              inert={ending}
+              data-side={placement.side}
+              onMouseDown={(event) => event.preventDefault()}
+              style={{
+                left: `${placement.left}px`,
+                top: `${placement.top}px`,
+                width: `${placement.width}px`,
+                "--anchor-height": `${placement.anchorHeight}px`,
+              }}
+            >
+              {surface}
+              <div
+                id={listId}
+                className="glass-select-listbox"
+                role="listbox"
+                aria-labelledby={labelId}
+                aria-label={labelId ? undefined : ariaLabel}
+                style={{ maxHeight: `${placement.maxHeight}px` }}
+              >
+                {options.map((option, index) => {
+                  const isSelected = option.key === value;
+                  return (
+                    <button
+                      key={option.key}
+                      id={optionId(index)}
+                      type="button"
+                      role="option"
+                      tabIndex={-1}
+                      data-value={option.key}
+                      aria-selected={isSelected}
+                      data-highlighted={index === highlightedIndex ? "" : undefined}
+                      data-selected={isSelected ? "" : undefined}
+                      style={{ "--glass-i": index }}
+                      className="glass-select-option"
+                      onMouseEnter={() => setHighlightedIndex(index)}
+                      onClick={() => handleSelect(option.key)}
+                    >
+                      <span>{option.label}</span>
+                      {isSelected && <FiCheck className="glass-select-check" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>,
+            document.body,
+          )}
+      </>
+    );
+  }
 
   return (
     <div className={`glass-select-root ${className}`.trim()}>
-      {core ? (
-        <LiquidGlassSelectWithCore
-          core={core}
-          id={id}
-          labelId={labelId}
-          ariaLabel={ariaLabel}
-          options={options}
-          value={value}
-          open={open}
-          ending={ending}
-          highlightedIndex={highlightedIndex}
-          setHighlightedIndex={setHighlightedIndex}
-          placement={placement}
-          listId={listId}
-          triggerRef={triggerRef}
-          popupRef={popupRef}
-          onToggle={() => (open && !ending ? closeMenu(false) : openMenu())}
-          onClose={closeMenu}
-          onSelect={handleSelect}
-          onKeyDown={handleTriggerKeyDown}
-        />
-      ) : (
-        <>
-          <button
-            id={id}
-            ref={triggerRef}
-            type="button"
-            className="glass-select-trigger"
-            role="combobox"
-            aria-haspopup="listbox"
-            aria-expanded={open}
-            aria-controls={open ? listId : undefined}
-            aria-labelledby={labelId}
-            aria-label={labelId ? undefined : ariaLabel}
-            onClick={() => (open ? closeMenu(false) : openMenu())}
-            onKeyDown={handleTriggerKeyDown}
-          >
-            <span className="glass-select-value">{selected?.label ?? ""}</span>
-            <FiChevronDown className="glass-select-chevron" aria-hidden="true" />
-          </button>
-          {open &&
-            createPortal(
-              <div
-                ref={popupRef}
-                className="glass-select-popup"
-                data-glass-popup=""
-                data-glass-off=""
-                data-open=""
-                data-side={placement.side}
-                style={{
-                  left: `${placement.left}px`,
-                  top: `${placement.top}px`,
-                  width: `${placement.width}px`,
-                }}
-              >
-                <div
-                  id={listId}
-                  className="glass-select-listbox"
-                  role="listbox"
-                  aria-labelledby={labelId}
-                  aria-label={labelId ? undefined : ariaLabel}
-                  style={{ maxHeight: `${placement.maxHeight}px` }}
-                >
-                  {options.map((option, index) => {
-                    const isSelected = option.key === value;
-                    const isHighlighted = index === highlightedIndex;
-                    return (
-                      <button
-                        key={option.key}
-                        type="button"
-                        role="option"
-                        data-value={option.key}
-                        aria-selected={isSelected}
-                        data-highlighted={isHighlighted ? "" : undefined}
-                        data-selected={isSelected ? "" : undefined}
-                        className="glass-select-option"
-                        onMouseEnter={() => setHighlightedIndex(index)}
-                        onClick={() => handleSelect(option.key)}
-                      >
-                        <span>{option.label}</span>
-                        {isSelected && <FiCheck className="glass-select-check" aria-hidden="true" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>,
-              document.body,
-            )}
-        </>
-      )}
+      {core ? <WithGlass core={core} render={renderControls} /> : renderControls()}
     </div>
   );
 }

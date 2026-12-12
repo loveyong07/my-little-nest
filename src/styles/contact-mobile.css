@@ -1,6 +1,9 @@
 /* Mobile and touch correspondence desk for Contact. */
 @media (max-width: 900px), (pointer: coarse), (pointer: none) {
   /* Contact channels and a fold-away draft keep the desktop stationery details. */
+  .route-panel-contact {
+    --glass-panel-fill: linear-gradient(180deg, #f8fcffd9, #f4f8ff78 580px, #f4f8ff33 850px);
+  }
   .contact-channel-heading {
     display: flex;
     align-items: center;
@@ -94,11 +97,26 @@
     color: var(--tile-pill-ink);
     font-size: 11px;
   }
+  .contact-page-links {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr) minmax(0, 1fr);
+    gap: 6px;
+  }
   .contact-page-links a {
-    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 4px;
+    padding: 9px 3px;
+    font-size: 13px;
+    line-height: 1.25;
+    text-wrap: balance;
+    text-align: center;
     justify-content: center;
     font-weight: 700;
     text-decoration: none;
+  }
+  .contact-page-links svg {
+    width: 18px;
+    height: 18px;
   }
   .contact-letter-card {
     display: block;
@@ -258,12 +276,17 @@
     margin-top: 16px;
   }
   .email-option {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 8px;
+  }
+  .email-option button,
+  .email-option .mail-compose-link {
+    flex: 1 0 auto;
+    justify-content: center;
   }
   .email-option > .email-address {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
     min-height: 44px;
     padding: 0;
     border: 0;

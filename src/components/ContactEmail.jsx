@@ -1,24 +1,16 @@
+import { useContext } from "react";
 import { FaEnvelope } from "react-icons/fa6";
 import { FiArrowUpRight, FiCopy } from "react-icons/fi";
 import { PiFlowerLight } from "react-icons/pi";
 import { mailboxes } from "../constants/site.js";
+import { ContactDrafts } from "./ContactDrafts.jsx";
 import { LetterComposer } from "./LetterComposer.jsx";
 import { LiquidGlassSurface } from "./liquid-glass/LiquidGlassSurface.jsx";
 
-export function ContactEmail({ t, topic, setTopic, body, setBody, detailsRef, copiedId, copyId }) {
-  const composer = (
-    <LetterComposer
-      key="composer"
-      t={t}
-      topic={topic}
-      setTopic={setTopic}
-      body={body}
-      setBody={setBody}
-      detailsRef={detailsRef}
-    />
-  );
+export function ContactEmail({ t, copiedId, copyId }) {
+  const { topic, body } = useContext(ContactDrafts);
   const actions = (
-    <div className="email-options-list" key="actions">
+    <div className="email-options-list">
       {mailboxes.map(({ label, address }) => (
         <div className="email-option" key={address}>
           <div className="email-address">
@@ -35,7 +27,7 @@ export function ContactEmail({ t, topic, setTopic, body, setBody, detailsRef, co
             }
           >
             <LiquidGlassSurface variant="button" material="tinted" />
-            {t.mailCardAction}
+            {t.continueInMail}
             <FiArrowUpRight aria-hidden="true" />
           </a>
           <button type="button" onClick={() => copyId(address)} aria-label={`${t.copyEmail}: ${address}`}>
@@ -57,8 +49,8 @@ export function ContactEmail({ t, topic, setTopic, body, setBody, detailsRef, co
         <FaEnvelope aria-hidden="true" />
         {t.emailHeading}
       </h2>
+      <LetterComposer t={t} />
       {actions}
-      {composer}
       <span className="email-stamp" aria-hidden="true">
         <PiFlowerLight />
       </span>

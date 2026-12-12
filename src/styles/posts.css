@@ -110,6 +110,22 @@
   font-size: var(--font-xs);
 }
 
+.library-more {
+  display: block;
+  min-height: 44px;
+  margin: 16px auto 0;
+  padding: 8px 20px;
+  border: 1px solid var(--pastel-lavender-line);
+  border-radius: 999px;
+  background: var(--pastel-lavender);
+  color: var(--pastel-lavender-ink);
+  font-size: var(--font-sm);
+  font-weight: 700;
+}
+.library-more:hover {
+  background: #fff;
+}
+
 .library-search:focus-within {
   border-color: var(--color-primary);
 }

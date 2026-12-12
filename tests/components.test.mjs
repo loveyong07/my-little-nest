@@ -12,6 +12,8 @@ globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: dom.window.navigator });
 globalThis.HTMLElement = dom.window.HTMLElement;
+// jsdom has no layout. The browser suite checks the actual scroll offset.
+HTMLElement.prototype.scrollIntoView ??= () => {};
 globalThis.Element = dom.window.Element;
 globalThis.Node = dom.window.Node;
 globalThis.Event = dom.window.Event;
@@ -50,7 +52,8 @@ const [
   { Header },
   { MediaLightbox },
   { PostCard },
-  { default: ContactPage },
+  { default: ContactContent },
+  { ContactDraftProvider },
   { default: PostsPage },
   { copy },
   { SNAPSHOT },
@@ -64,6 +67,7 @@ const [
   server.ssrLoadModule("/src/components/MediaLightbox.jsx"),
   server.ssrLoadModule("/src/components/PostCard.jsx"),
   server.ssrLoadModule("/src/pages/ContactPage.jsx"),
+  server.ssrLoadModule("/src/components/ContactDrafts.jsx"),
   server.ssrLoadModule("/src/pages/PostsPage.jsx"),
   server.ssrLoadModule("/src/constants/locales.js"),
   server.ssrLoadModule("/src/constants/site.js"),
@@ -73,6 +77,10 @@ const [
   server.ssrLoadModule("/src/hooks/useMediaRequest.js"),
   server.ssrLoadModule("/src/hooks/useXFeed.js"),
 ]);
+
+function ContactPage(props) {
+  return React.createElement(ContactDraftProvider, null, React.createElement(ContactContent, props));
+}
 
 function resetDom() {
   document.body.replaceChildren();
@@ -1359,6 +1367,43 @@ test("email has one draft-aware mailto link and localized copying with a selecta
   }
 });
 
+test("an anonymous submission survives leaving Contact and clears the draft when accepted", async (context) => {
+  resetDom();
+  const { AnonymousMessage } = await server.ssrLoadModule("/src/components/AnonymousMessage.jsx");
+  const { promise, resolve: accept } = Promise.withResolvers();
+  const send = context.mock.method(globalThis, "fetch", () => promise);
+  const render = (visible) =>
+    React.createElement(
+      ContactDraftProvider,
+      null,
+      visible ? React.createElement(AnonymousMessage, { t: copy.zh }) : null,
+    );
+  const view = await mount(render(true));
+  const input = () => view.container.querySelector("textarea");
+  try {
+    await React.act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value").set;
+      setter.call(input(), "Private note");
+      input().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await React.act(async () => view.container.querySelector("button").click());
+    assert.equal(send.mock.callCount(), 1);
+    await view.render(render(false));
+    await view.render(render(true));
+    assert.equal(input().value, "Private note");
+    assert.ok(input().readOnly);
+    assert.ok(view.container.querySelector("button").disabled);
+    assert.equal(send.mock.callCount(), 1);
+    await view.render(render(false));
+    await React.act(async () => accept({ ok: true, status: 202, json: async () => ({ status: "accepted" }) }));
+    await view.render(render(true));
+    assert.equal(input().value, "");
+    assert.equal(view.container.querySelector('[role="status"]').textContent, copy.zh.anonymousMessageSent);
+  } finally {
+    await view.unmount();
+  }
+});
+
 test("Posts requires age confirmation in every language and offers a home exit without loading the feed", async (context) => {
   resetDom();
   let requests = 0;
@@ -2284,6 +2329,46 @@ test("LiquidGlassSelect opens listbox via click and keyboard, selects options, a
     assert.equal(trigger.getAttribute("aria-expanded"), "false");
     assert.equal(document.activeElement, trigger);
   } finally {
+    await view.unmount();
+  }
+});
+
+test("the month picker releases focus on Tab and external focus without changing the selection", async () => {
+  resetDom();
+  const { LiquidGlassSelect } = await server.ssrLoadModule("/src/components/liquid-glass/LiquidGlassSelect.jsx");
+  const view = await mount(
+    React.createElement(LiquidGlassSelect, {
+      ariaLabel: "Month",
+      options: [
+        { key: "1", label: "One" },
+        { key: "2", label: "Two" },
+      ],
+      value: "1",
+      onChange: () => assert.fail("focus changes should not select a month"),
+    }),
+  );
+  const outside = document.createElement("button");
+  document.body.append(outside);
+  try {
+    const trigger = view.container.querySelector('[role="combobox"]');
+    const key = (key) =>
+      React.act(async () => {
+        trigger.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      });
+    await key("ArrowDown");
+    await key("End");
+    const option = document.getElementById(trigger.getAttribute("aria-activedescendant"));
+    assert.equal(option.dataset.value, "2");
+    assert.equal(option.tabIndex, -1);
+    await key("Tab");
+    assert.equal(trigger.getAttribute("aria-expanded"), "false");
+    assert.equal(trigger.hasAttribute("aria-activedescendant"), false);
+    await key("ArrowDown");
+    await React.act(async () => outside.focus());
+    assert.equal(trigger.getAttribute("aria-expanded"), "false");
+    assert.equal(document.activeElement, outside);
+  } finally {
+    outside.remove();
     await view.unmount();
   }
 });

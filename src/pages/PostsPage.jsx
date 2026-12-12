@@ -18,6 +18,7 @@ import { useXFeed } from "../hooks/useXFeed.js";
 import { formatPostDate } from "../utils/date.js";
 import { readReadingPreferences, saveReadingPreferences } from "../utils/feed-reading.js";
 import { postExcerpt, postMonthKey, postMonths } from "../utils/posts.js";
+import { pageShortcutsBlocked } from "../utils/keyboard.js";
 import { preferredScrollBehavior } from "../utils/motion.js";
 import { canPrefetch } from "../utils/network.js";
 import { sharedPostFromSearch } from "../utils/post-sharing.js";
@@ -58,7 +59,13 @@ export default function PostsPage(props) {
     window.requestAnimationFrame(() => document.getElementById("page-heading")?.focus({ preventScroll: true }));
   }
 
-  return confirmed ? <PostsContent {...props} /> : <PostsAgeGate t={props.t} onConfirm={confirmAge} />;
+  // Switching between shared and plain URLs keeps the gate mounted, but each
+  // reader must initialize from its own history entry before scroll restoration.
+  return confirmed ? (
+    <PostsContent key={props.routeSearch} {...props} />
+  ) : (
+    <PostsAgeGate t={props.t} onConfirm={confirmAge} />
+  );
 }
 
 function PostsContent({
@@ -202,17 +209,8 @@ function PostsContent({
   useEffect(() => {
     if (!desktop || viewMode !== "card" || posts.length < 2) return undefined;
     function handleKeyNavigation(event) {
-      if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.shiftKey
-      )
-        return;
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      if (document.querySelector(".media-lightbox, dialog[open]")) return;
+      if (event.shiftKey || pageShortcutsBlocked(event)) return;
       const target = event.target;
       if (
         target instanceof HTMLElement &&

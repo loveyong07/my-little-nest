@@ -1,17 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { FiSend } from "react-icons/fi";
 import {
   ANONYMOUS_MESSAGE_ENDPOINT,
   ANONYMOUS_MESSAGE_ID,
   ANONYMOUS_MESSAGE_MAX_LENGTH,
 } from "../../shared/anonymous-message.mjs";
+import { ContactDrafts } from "./ContactDrafts.jsx";
 import { LiquidGlassSurface } from "./liquid-glass/LiquidGlassSurface.jsx";
 
 export function AnonymousMessage({ t }) {
-  const [body, setBody] = useState("");
-  const [status, setStatus] = useState("idle");
+  const { message: body, setMessage: setBody, status, setStatus, submissionRef } = useContext(ContactDrafts);
   const cardRef = useRef(null);
-  const submission = useRef(null);
   const sending = status === "sending";
   const message = body.trim();
 
@@ -30,13 +29,13 @@ export function AnonymousMessage({ t }) {
     if (!message || sending) return;
     setStatus("sending");
     try {
-      if (submission.current?.message !== message) {
-        submission.current = { message, id: crypto.randomUUID() };
+      if (submissionRef.current?.message !== message) {
+        submissionRef.current = { message, id: crypto.randomUUID() };
       }
       const response = await fetch(ANONYMOUS_MESSAGE_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(submission.current),
+        body: JSON.stringify(submissionRef.current),
         signal: AbortSignal.timeout(12_000),
       });
       if (response.status === 429) {
@@ -48,7 +47,7 @@ export function AnonymousMessage({ t }) {
         setStatus(result.status === "unconfigured" ? "unavailable" : "failed");
         return;
       }
-      submission.current = null;
+      submissionRef.current = null;
       setBody("");
       setStatus("sent");
     } catch {
@@ -84,6 +83,7 @@ export function AnonymousMessage({ t }) {
           aria-describedby="anonymous-message-length"
           value={body}
           onChange={(event) => {
+            if (!event.target.value.trim()) submissionRef.current = null;
             setBody(event.target.value);
             setStatus("idle");
           }}

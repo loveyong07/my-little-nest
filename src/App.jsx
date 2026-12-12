@@ -31,7 +31,7 @@ function prefetchRouteChunk(targetPage) {
 }
 
 export function App() {
-  const { language, t, f, changeLanguage } = useI18n();
+  const { language, t, f, changeLanguage, languageNotice } = useI18n();
   const { page, routeSearch, handleRouteClick, prepareRoute, navigatePage, historyReading, rememberReading } =
     useSiteRoute(prefetchRouteChunk);
   const [postsReady, setPostsReady] = useState(false);
@@ -103,6 +103,9 @@ export function App() {
       onTouchStart={prepareRoute}
     >
       <Header page={page} t={t} language={language} changeLanguage={changeLanguage} onNavigate={navigatePage} />
+      <div className="language-notice" role="status">
+        {languageNotice}
+      </div>
       {page === "home" ? (
         <HeroSection
           language={language}

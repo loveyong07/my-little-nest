@@ -1,8 +1,10 @@
-import { useRef } from "react";
+import { useContext, useRef } from "react";
 import { FiCheck, FiChevronDown, FiEdit3, FiRotateCcw } from "react-icons/fi";
 import { HiOutlineSparkles } from "react-icons/hi2";
+import { ContactDrafts } from "./ContactDrafts.jsx";
 
-export function LetterComposer({ t, topic, setTopic, body, setBody, detailsRef }) {
+export function LetterComposer({ t }) {
+  const { topic, setTopic, body, setBody, expanded, setExpanded } = useContext(ContactDrafts);
   const textareaRef = useRef(null);
 
   function insertPrompt(prompt) {
@@ -32,7 +34,7 @@ export function LetterComposer({ t, topic, setTopic, body, setBody, detailsRef }
         </span>
         <strong>{t.letterSubjects[topic]}</strong>
       </div>
-      <details className="letter-draft" ref={detailsRef}>
+      <details className="letter-draft" open={expanded} onToggle={(event) => setExpanded(event.currentTarget.open)}>
         <summary>
           <FiEdit3 aria-hidden="true" />
           {t.letterDraftOpen}

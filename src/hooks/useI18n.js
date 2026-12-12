@@ -82,17 +82,40 @@ export function preloadLanguage(code) {
 }
 
 export function useI18n() {
-  const initial = readStoredLanguage();
-  const [state, setState] = useState(() => ({
-    language: isLanguageLoaded(initial) ? initial : DEFAULT_LANGUAGE,
-    requested: initial,
-  }));
-  const requestIdRef = useRef(0);
+  const [state, setState] = useState(() => {
+    const initial = readStoredLanguage();
+    return {
+      language: isLanguageLoaded(initial) ? initial : DEFAULT_LANGUAGE,
+      requested: initial,
+      source: "initial",
+      failed: false,
+    };
+  });
   const manualRef = useRef(hasManualLanguagePreference());
+  const { language, requested, source, failed } = state;
 
   useEffect(() => {
-    document.documentElement.lang = htmlLang(state.language);
-  }, [state.language]);
+    document.documentElement.lang = htmlLang(language);
+  }, [language]);
+
+  useEffect(() => {
+    if (language !== requested || failed || source === "initial") return;
+    try {
+      if (source === "manual") window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+      else window.sessionStorage.setItem(GEO_LANGUAGE_STORAGE_KEY, language);
+    } catch {
+      /* Storage is optional. */
+    }
+  }, [language, requested, source, failed]);
+
+  function requestLanguage(code, source) {
+    setState((current) => ({
+      language: isLanguageLoaded(code) ? code : current.language,
+      requested: code,
+      source,
+      failed: false,
+    }));
+  }
 
   useEffect(() => {
     if (manualRef.current || readGeoLanguage() || typeof fetch !== "function") return undefined;
@@ -101,18 +124,8 @@ export function useI18n() {
     fetch(VISITOR_LANGUAGE_ENDPOINT, { cache: "no-store", signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
-        if (!active || !data || data.status !== "ok" || !VALID_LANGUAGES.has(data.language)) return;
-        try {
-          window.sessionStorage.setItem(GEO_LANGUAGE_STORAGE_KEY, data.language);
-        } catch {
-          /* Storage is optional. */
-        }
-        if (manualRef.current) return;
-        setState((current) =>
-          isLanguageLoaded(data.language)
-            ? { language: data.language, requested: data.language }
-            : { ...current, requested: data.language },
-        );
+        if (!active || manualRef.current || data?.status !== "ok" || !VALID_LANGUAGES.has(data.language)) return;
+        requestLanguage(data.language, "geo");
       })
       .catch(() => {});
     return () => {
@@ -122,48 +135,44 @@ export function useI18n() {
   }, []);
 
   useEffect(() => {
-    if (state.language === state.requested) return undefined;
+    if (language === requested) return undefined;
     let active = true;
-    const target = state.requested;
-    preloadLanguage(target)
+    preloadLanguage(requested)
       .then(() => {
-        if (active && isLanguageLoaded(target)) {
-          setState((current) => (current.requested === target ? { language: target, requested: target } : current));
-        }
+        if (active)
+          setState((current) => (current.requested === requested ? { ...current, language: requested } : current));
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active)
+          setState((current) =>
+            current.requested === requested
+              ? { ...current, requested: current.language, failed: true, source: "initial" }
+              : current,
+          );
+      });
     return () => {
       active = false;
     };
-  }, [state.language, state.requested]);
+  }, [language, requested]);
 
-  function changeLanguage(nextLanguage) {
-    if (!VALID_LANGUAGES.has(nextLanguage)) return;
+  useEffect(() => {
+    if (!failed) return undefined;
+    const timer = window.setTimeout(() => setState((current) => ({ ...current, failed: false })), 6000);
+    return () => window.clearTimeout(timer);
+  }, [failed]);
+
+  function changeLanguage(code) {
+    if (!VALID_LANGUAGES.has(code)) return;
     manualRef.current = true;
-    try {
-      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, nextLanguage);
-    } catch {
-      /* Storage is optional. */
-    }
-    const id = ++requestIdRef.current;
-    if (isLanguageLoaded(nextLanguage)) {
-      setState({ language: nextLanguage, requested: nextLanguage });
-      return;
-    }
-    setState((current) => ({ ...current, requested: nextLanguage }));
-    preloadLanguage(nextLanguage)
-      .then(() => {
-        if (requestIdRef.current === id && isLanguageLoaded(nextLanguage)) {
-          setState({ language: nextLanguage, requested: nextLanguage });
-        }
-      })
-      .catch(() => {});
+    requestLanguage(code, "manual");
   }
 
+  const t = localeCache[language] ?? zhLocale;
   return {
-    language: state.language,
-    t: localeCache[state.language] ?? zhLocale,
-    f: fantasyCache[state.language] ?? zhFantasy,
+    language,
+    t,
+    f: fantasyCache[language] ?? zhFantasy,
+    languageNotice: failed ? t.languageFailed : language !== requested ? t.languageLoading : "",
     changeLanguage,
   };
 }

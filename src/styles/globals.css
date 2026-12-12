@@ -43,9 +43,9 @@
   --surface-panel: #f9fbfde6;
   --surface-card: #ffffffeb;
   /* Reading surfaces share their paper tone across the three scenes. */
-  --letter-surface: linear-gradient(140deg, #fcfefff5, #edf7ffeb 68%, #fdf1f7f0);
+  --letter-surface: linear-gradient(140deg, #fcfefff7, #edf7fff2 68%, #fdf1f7f5);
   --journal-surface: linear-gradient(140deg, #fbfdfff5, #f6f0fbf2 65%, #ecf6fff2);
-  --reading-surface: linear-gradient(140deg, #fcfeffe8, #f1f7ffed);
+  --reading-surface: linear-gradient(140deg, #fcfefff2, #f1f7fff5);
   --paper-border: #c4d9eb;
   --layout-gutter: clamp(30px, 3.35vw, 48px);
   --layout-width: 1380px;

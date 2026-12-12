@@ -21,6 +21,11 @@
   background: var(--action-primary-fill);
   color: var(--pastel-pink-ink);
 }
+.contact-page-links a[href="#anonymous-message"] {
+  border-color: var(--paper-border);
+  background: var(--pastel-blue);
+  color: var(--pastel-blue-ink);
+}
 #email-options,
 #contact-methods {
   scroll-margin-top: 20px;
@@ -138,6 +143,9 @@
   overflow-wrap: anywhere;
 }
 .contact-action {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
   margin-top: auto;
   padding: 5px 13px;
   border: 1px solid #ffffffcc;
